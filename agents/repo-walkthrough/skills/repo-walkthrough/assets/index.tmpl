@@ -467,7 +467,7 @@
 
   /* Visual PR V1: Intent-First Review, Graph Expansion & Scoped Handoff Styles */
   .header-review-controls {
-    display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; flex-shrink: 0;
   }
   body.video-mode .header-review-controls {
     display: none !important;
@@ -572,7 +572,7 @@
   }
   @media (max-width: 900px) {
     body:not(.video-mode) .header-review-controls {
-      order: 2; width: 100%;
+      order: 2; width: 100%; flex-wrap: wrap;
     }
     body:not(.video-mode) aside {
       max-height: 360px;
@@ -1987,7 +1987,7 @@
            ${findings.map(f => `
              <div class="vpr-inv-row">
                <div class="vpr-inv-top">
-                 <strong style="color:var(--ink);">${escHtml(f.title || "Finding")}</strong>
+                 <strong style="color:var(--ink);">${fmt(f.title || "Finding")}</strong>
                  <span style="display:inline-flex;gap:4px;">
                    ${f.severity ? `<span class="vpr-badge impact-${f.severity === "high" ? "high" : f.severity === "medium" ? "medium" : "low"}">${escHtml(f.severity)}</span>` : ""}
                    <span class="vpr-badge ${f.verified ? "prov-stated" : "uncertain"}">${f.verified ? "Evidence-backed" : "Unverified"}</span>

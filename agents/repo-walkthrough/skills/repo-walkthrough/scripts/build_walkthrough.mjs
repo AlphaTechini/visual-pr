@@ -802,9 +802,12 @@ function enrichDataFromAnalysis(
       }
       return outItem;
     });
+    const uniqueVisualizedCount = inv.length
+      ? inv.filter((i) => i.visualized).length
+      : new Set((cloned.nodes || []).filter((n) => !n.generated && n.path).map((n) => n.path)).size;
     cloned.reviewMeta.coverage = {
       ...analysis.coverage,
-      visualized: (cloned.nodes || []).filter((n) => !n.generated && (!analysis.inventory || analysis.inventory.some((i) => i.path === n.path))).length || cloned.nodes.length,
+      visualized: uniqueVisualizedCount,
       inventory: inv,
     };
   }

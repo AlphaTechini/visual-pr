@@ -745,6 +745,26 @@ class TestFetchRepo(unittest.TestCase):
       self.assertIn("AuthService", proto_syms)
       self.assertIn("TokenReq", proto_syms)
 
+      # Token-boundary path signals: .txt must not match 'tx' and Markdown bullets/headings must not trigger comment-only penalty
+      _, req_signals = fetch_repo.score_diff_impact(
+          "governance-context/mcp_server/requirements.txt",
+          "modified",
+          1,
+          1,
+          patch_text="@@ -1 +1 @@\n-google-adk\n+google-adk>=2.0.0\n",
+          category="manifest",
+      )
+      self.assertNotIn("state/data integrity or concurrency", req_signals)
+      _, md_signals = fetch_repo.score_diff_impact(
+          "README.md",
+          "modified",
+          2,
+          2,
+          patch_text="@@ -1,2 +1,2 @@\n-* Old bullet\n-* Second\n+* Updated ADK 2.x bullet\n+* New runtime detail\n",
+          category="docs",
+      )
+      self.assertNotIn("formatting/whitespace-only diff", md_signals)
+
   def test_v1_malformed_python_ast_and_github_api_errors_and_missing_git(self) -> None:
     # 1. Malformed Python AST (SyntaxError, ValueError with NUL byte, RecursionError) must not abort
     bad_syntax = fetch_repo.parse_file_metadata("broken.py", "def broken(:\n  pass\n")

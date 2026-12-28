@@ -547,6 +547,7 @@ class TestV1BrowserE2E(unittest.TestCase):
         ("self-walkthrough", REPO_ROOT / "examples" / "self-walkthrough" / "data.js"),
         ("cymbal", REPO_ROOT / "examples" / "cymbal-autos-multimodal" / "data.js"),
         ("diff-5984e02", REPO_ROOT / "examples" / "diff-5984e02-to-head" / "data.js"),
+        ("visual-pr-demo", REPO_ROOT / "examples" / "visual-pr-demo" / "data.js"),
     ]
     with tempfile.TemporaryDirectory(prefix="vpr-legacy-e2e-") as tmp:
       root = pathlib.Path(tmp)
@@ -600,7 +601,8 @@ class TestV1BrowserE2E(unittest.TestCase):
                   dockOverlap: infoR.right > ctrlR.left + 2 && infoR.bottom > ctrlR.top + 2 && ctrlR.bottom > infoR.top + 2,
                 };
               }""")
-              self.assertGreaterEqual(report["nodes"], 12, f"{name} node count")
+              min_nodes = 5 if name == "visual-pr-demo" else 12
+              self.assertGreaterEqual(report["nodes"], min_nodes, f"{name} node count")
               self.assertEqual(report["overflows"], [], f"{name} SVG text overflows: {report['overflows']}")
               self.assertFalse(report["vpOverflow"], f"{name} horizontal viewport overflow")
               self.assertFalse(report["dockOverlap"], f"{name} dock overlap")

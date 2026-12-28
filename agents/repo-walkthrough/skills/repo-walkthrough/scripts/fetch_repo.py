@@ -236,7 +236,7 @@ _AUTH_SECURITY_PATCH_KEYWORDS = (
 )
 
 _API_CONTRACT_KEYWORDS = (
-    "api/",
+    "api",
     "route",
     "router",
     "endpoint",
@@ -273,7 +273,6 @@ _STATE_CONCURRENCY_KEYWORDS = (
     "cache",
     "db",
     "database",
-    "repo",
     "repository",
 )
 
@@ -1438,7 +1437,33 @@ def classify_diff_file(
   )
 
 
-def _is_formatting_only_patch(patch_text: str) -> bool:
+def _path_matches_keywords(
+    rel_path: str, keywords: tuple[str, ...]
+) -> bool:
+  """Matches domain keywords against normalized path tokens (excluding file extension)."""
+  norm = rel_path.lower().replace("\\", "/")
+  pure = pathlib.PurePosixPath(norm)
+  stem_path = str(pure.with_suffix("")) if pure.suffix else norm
+  tokens = re.findall(r"[a-z0-9]+", stem_path)
+  if not tokens:
+    return False
+  for kw in keywords:
+    kw_clean = kw.strip("/").lower()
+    if not kw_clean:
+      continue
+    for tok in tokens:
+      if tok == kw_clean:
+        return True
+      if len(kw_clean) >= 4 and tok.startswith(kw_clean):
+        return True
+      if kw_clean == "auth" and "auth" in tok:
+        return True
+  return False
+
+
+def _is_formatting_only_patch(
+    patch_text: str, *, is_docs: bool = False
+) -> bool:
   """Returns True when a patch appears to change only whitespace or formatting."""
   added_lines: list[str] = []
   deleted_lines: list[str] = []
@@ -1455,7 +1480,10 @@ def _is_formatting_only_patch(patch_text: str) -> bool:
   deleted_compact = re.sub(r"\s+", "", "".join(deleted_lines))
   if added_compact == deleted_compact:
     return True
-  # Also detect pure comment-only or blank-line-only reformatting
+  if is_docs:
+    # In Markdown/docs, '#' is a heading and '*' is a bullet, not code comments.
+    return False
+  # Also detect pure comment-only or blank-line-only reformatting in code files
   comment_only = all(
       not ln.strip() or ln.strip().startswith(("#", "//", "/*", "*", "--"))
       for ln in (*added_lines, *deleted_lines)
@@ -1477,7 +1505,6 @@ def score_diff_impact(
   if is_binary:
     return -100.0, ["binary file (unsupported)"]
 
-  path_lower = rel_path.lower().replace("\\", "/")
   ext = pathlib.Path(rel_path).suffix.lower()
   signals: list[str] = []
   score = 40.0
@@ -1505,17 +1532,17 @@ def score_diff_impact(
     score -= 18.0
     signals.append("unsupported extension")
 
-  # High-impact domain path signals
-  if any(kw in path_lower for kw in _AUTH_SECURITY_PATH_KEYWORDS):
+  # High-impact domain path signals (token-bounded to avoid false positives like .txt -> tx)
+  if _path_matches_keywords(rel_path, _AUTH_SECURITY_PATH_KEYWORDS):
     score += 55.0
     signals.append("auth/authorization/security path")
   if ext in (".sol", ".proto"):
     score += 44.0
     signals.append(f"contract/interface schema ({ext})")
-  elif any(kw in path_lower for kw in _API_CONTRACT_KEYWORDS):
+  elif _path_matches_keywords(rel_path, _API_CONTRACT_KEYWORDS):
     score += 36.0
     signals.append("public API/contract surface")
-  if any(kw in path_lower for kw in _STATE_CONCURRENCY_KEYWORDS):
+  if _path_matches_keywords(rel_path, _STATE_CONCURRENCY_KEYWORDS):
     score += 34.0
     signals.append("state/data integrity or concurrency")
 
@@ -1545,7 +1572,8 @@ def score_diff_impact(
     signals.append("new source file")
 
   # Formatting-only noise penalty
-  if patch_text and _is_formatting_only_patch(patch_text):
+  is_docs = category == "docs" or ext in DOCS_EXTENSIONS
+  if patch_text and _is_formatting_only_patch(patch_text, is_docs=is_docs):
     score -= 42.0
     signals.append("formatting/whitespace-only diff")
 

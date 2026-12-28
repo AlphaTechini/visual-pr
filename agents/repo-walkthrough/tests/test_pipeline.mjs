@@ -169,14 +169,20 @@ test("Production walkthrough datasets (ADK, self-walkthrough, cymbal-autos-multi
   const diffData = loadDataJs(
     path.join(REPO_ROOT, "examples", "diff-5984e02-to-head", "data.js")
   );
+  const vprDemoData = loadDataJs(
+    path.join(REPO_ROOT, "examples", "visual-pr-demo", "data.js")
+  );
   assert.doesNotThrow(() => validateWalkthroughData(adkData, "data-adk.js"));
   assert.doesNotThrow(() => validateWalkthroughData(selfData, "self-walkthrough/data.js"));
   assert.doesNotThrow(() => validateWalkthroughData(cymbalData, "cymbal-autos-multimodal/data.js"));
   assert.doesNotThrow(() => validateWalkthroughData(diffData, "diff-5984e02-to-head/data.js"));
+  assert.doesNotThrow(() => validateWalkthroughData(vprDemoData, "visual-pr-demo/data.js"));
   assert.equal(selfData.repo, "GoogleCloudPlatform/devrel-demos");
   assert.equal(selfData.subpath, "agents/repo-walkthrough");
   assert.equal(cymbalData.subpath, "data-analytics/cymbal-autos-multimodal");
   assert.equal(diffData.diffRange, "5984e02..1c3c31b");
+  assert.equal(vprDemoData.diffRange, "ff53039^..ff53039");
+  assert.equal(vprDemoData.reviewMeta?.provenance?.headSha, "ff53039aa254a86ed57a67bef4070095d58deb57");
 
   // Verify every non-generated node path in self-walkthrough exists on disk
   for (const node of selfData.nodes) {
@@ -1412,6 +1418,7 @@ test("Viewer template and all 3 rebuilt examples embed assets/logo.svg as a 1-li
     path.join(REPO_ROOT, "examples", "self-walkthrough", "index.html"),
     path.join(REPO_ROOT, "examples", "cymbal-autos-multimodal", "index.html"),
     path.join(REPO_ROOT, "examples", "diff-5984e02-to-head", "index.html"),
+    path.join(REPO_ROOT, "examples", "visual-pr-demo", "index.html"),
   ];
   for (const target of targets) {
     const html = fs.readFileSync(target, "utf8");
