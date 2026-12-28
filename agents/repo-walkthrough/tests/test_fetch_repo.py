@@ -541,6 +541,300 @@ class TestFetchRepo(unittest.TestCase):
 
       self.assertFalse(marker.exists(), f"poison binary in cwd was executed: {marker.read_text() if marker.exists() else ''}")
 
+  def test_v1_impact_ranking_inventory_coverage_and_dirty_working_tree_isolation(self) -> None:
+    if not shutil.which("git"):
+      return
+    with tempfile.TemporaryDirectory() as tmp:
+      repo = pathlib.Path(tmp) / "pr-fixture"
+      for subdir in ("src/auth", "src/ui", "migrations", "tests", "contracts", "proto", "assets"):
+        (repo / subdir).mkdir(parents=True, exist_ok=True)
+
+      subprocess.run(["git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
+      subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@example.com"], check=True)
+      subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+
+      # Base commit
+      (repo / "src" / "auth" / "guard.py").write_text(
+          "def can_access(user, resource):\n    return user.is_admin or resource.public\n",
+          encoding="utf-8",
+      )
+      fmt_base = "\n".join(f"x_{i} = {i} + 1" for i in range(180)) + "\n"
+      (repo / "src" / "ui" / "formatting_noise.py").write_text(fmt_base, encoding="utf-8")
+      (repo / "package-lock.json").write_text('{"lockfileVersion": 3, "packages": {}}\n', encoding="utf-8")
+      (repo / "src" / "legacy.py").write_text("OLD_FLAG = True\n", encoding="utf-8")
+      (repo / "src" / "old_name.py").write_text("def helper():\n    return 'v1'\n\ndef keep():\n    return 1\n", encoding="utf-8")
+      (repo / "assets" / "logo.bin").write_bytes(b"\x00\x01\x02\x03")
+      subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+      subprocess.run(["git", "-C", str(repo), "commit", "-m", "base"], check=True, capture_output=True)
+
+      # Feature commit: 2-line auth change + 180-line formatting diff + migration + test + lockfile
+      # + Svelte/Solidity/Protobuf + rename + delete + binary + unknown ext + long multi-hunk diff
+      subprocess.run(["git", "-C", str(repo), "checkout", "-b", "feat/security"], check=True, capture_output=True)
+      (repo / "src" / "auth" / "guard.py").write_text(
+          "def can_access(user, resource):\n"
+          "    if not user.verify_token():\n"
+          "        return False\n"
+          "    return user.is_admin\n",
+          encoding="utf-8",
+      )
+      # Large whitespace-only reformatting diff
+      fmt_changed = "\n".join(f"x_{i}  =  {i}  +  1" for i in range(180)) + "\n"
+      (repo / "src" / "ui" / "formatting_noise.py").write_text(fmt_changed, encoding="utf-8")
+      (repo / "package-lock.json").write_text(
+          '{"lockfileVersion": 3, "packages": {\n'
+          + ",\n".join(f'  "pkg_{i}": {{"version": "1.0.{i}"}}' for i in range(80))
+          + "\n}}\n",
+          encoding="utf-8",
+      )
+      (repo / "migrations" / "002_add_roles.sql").write_text(
+          "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'viewer';\n",
+          encoding="utf-8",
+      )
+      (repo / "tests" / "test_guard.py").write_text(
+          "def test_requires_verified_token():\n    assert True\n",
+          encoding="utf-8",
+      )
+      (repo / "src" / "ui" / "Panel.svelte").write_text(
+          "<script>\nexport function togglePanel() { return true; }\n</script>\n<div>Panel</div>\n",
+          encoding="utf-8",
+      )
+      (repo / "contracts" / "Vault.sol").write_text(
+          "// Vault contract for token custody\ncontract Vault {\n  event Deposit(address indexed user);\n}\n",
+          encoding="utf-8",
+      )
+      (repo / "proto" / "auth.proto").write_text(
+          "// Auth RPC definitions\nservice AuthService {\n  rpc Verify (TokenReq) returns (TokenResp);\n}\nmessage TokenReq { string jwt = 1; }\n",
+          encoding="utf-8",
+      )
+      (repo / "src" / "legacy.py").unlink()
+      (repo / "src" / "old_name.py").rename(repo / "src" / "renamed_café.py")
+      (repo / "src" / "renamed_café.py").write_text("def helper():\n    return 'v2'\n\ndef keep():\n    return 1\n", encoding="utf-8")
+      (repo / "assets" / "logo.bin").write_bytes(b"\x00\x01\x02\x03\xfe\xff")
+      (repo / "notes.customext").write_text("custom line 1\ncustom line 2\n", encoding="utf-8")
+
+      # Multi-hunk long file diff (>60 lines)
+      long_lines = [f"line_{i} = {i}" for i in range(120)]
+      (repo / "src" / "long_diff.py").write_text("\n".join(long_lines) + "\n", encoding="utf-8")
+      subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+      subprocess.run(["git", "-C", str(repo), "commit", "-m", "feat: harden auth guard"], check=True, capture_output=True)
+
+      # Second commit on feat modifying 3 separated hunks in long_diff.py
+      long_lines[5] = "line_5 = 500  # hunk 1"
+      long_lines[55] = "line_55 = 5500  # hunk 2"
+      long_lines[110] = "line_110 = 11000  # hunk 3"
+      (repo / "src" / "long_diff.py").write_text("\n".join(long_lines) + "\n", encoding="utf-8")
+      subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+      subprocess.run(["git", "-C", str(repo), "commit", "-m", "feat: update long diff hunks"], check=True, capture_output=True)
+
+      # Now dirty the working tree with DIFFERENT code on main to prove historical Git object isolation
+      subprocess.run(["git", "-C", str(repo), "checkout", "main"], check=True, capture_output=True)
+      (repo / "src" / "auth" / "guard.py").write_text(
+          "# DIRTY WORKING TREE CONTAMINATION\ndef polluted_local_edit():\n    return 'WRONG'\n",
+          encoding="utf-8",
+      )
+
+      diffs_out = pathlib.Path(tmp) / "diffs-json"
+      # Cap max_files=6 so some supported files are explicitly marked skipped
+      info = fetch_repo.fetch_git_diff(
+          repo, "main...feat/security", max_files=6, diffs_dir=diffs_out
+      )
+      report = fetch_repo.build_analysis_report(info)
+
+      # Provenance checks
+      prov = report["provenance"]
+      self.assertEqual(prov["comparisonMode"], "three-dot")
+      self.assertEqual(prov["sourceMode"], "git-objects")
+      self.assertFalse(prov["includesWorkingTree"])
+      self.assertTrue(prov["dirtyWorkingTree"])
+      self.assertTrue(prov["baseSha"] and len(prov["baseSha"]) == 40)
+      self.assertTrue(prov["headSha"] and len(prov["headSha"]) == 40)
+      self.assertEqual(prov["mergeBaseSha"], prov["baseSha"])
+
+      # Historical revision accuracy: guard.py content comes from feat/security Git object, NOT dirty working tree
+      self.assertIn("verify_token", info["files"]["src/auth/guard.py"])
+      self.assertNotIn("polluted_local_edit", info["files"]["src/auth/guard.py"])
+
+      # Impact ranking: 2-line auth guard MUST outrank 180-line formatting noise AND 80-line lockfile
+      inv_paths = [item["path"] for item in report["inventory"]]
+      self.assertLess(
+          inv_paths.index("src/auth/guard.py"),
+          inv_paths.index("src/ui/formatting_noise.py"),
+          f"auth guard must outrank formatting noise: {inv_paths}",
+      )
+      self.assertLess(
+          inv_paths.index("src/auth/guard.py"),
+          inv_paths.index("package-lock.json"),
+          f"auth guard must outrank lockfile: {inv_paths}",
+      )
+      self.assertLess(
+          inv_paths.index("migrations/002_add_roles.sql"),
+          inv_paths.index("src/ui/formatting_noise.py"),
+      )
+
+      # Complete inventory: tests, migrations, lockfiles, svelte, sol, proto, deleted, renamed, binary, unknown ext
+      inv_by_path = {item["path"]: item for item in report["inventory"]}
+      for required in (
+          "src/auth/guard.py",
+          "src/ui/formatting_noise.py",
+          "package-lock.json",
+          "migrations/002_add_roles.sql",
+          "tests/test_guard.py",
+          "src/ui/Panel.svelte",
+          "contracts/Vault.sol",
+          "proto/auth.proto",
+          "src/legacy.py",
+          "src/renamed_café.py",
+          "assets/logo.bin",
+          "notes.customext",
+          "src/long_diff.py",
+      ):
+        self.assertIn(required, inv_by_path, f"Missing {required} from complete inventory")
+
+      self.assertEqual(inv_by_path["migrations/002_add_roles.sql"]["category"], "migration")
+      self.assertEqual(inv_by_path["tests/test_guard.py"]["category"], "test")
+      self.assertEqual(inv_by_path["package-lock.json"]["category"], "lockfile")
+      self.assertEqual(inv_by_path["assets/logo.bin"]["category"], "binary")
+      self.assertEqual(inv_by_path["assets/logo.bin"]["disposition"], "unsupported")
+      self.assertEqual(inv_by_path["notes.customext"]["category"], "unsupported")
+      self.assertEqual(inv_by_path["notes.customext"]["disposition"], "unsupported")
+      self.assertEqual(inv_by_path["src/legacy.py"]["status"], "deleted")
+      self.assertEqual(inv_by_path["src/renamed_café.py"]["status"], "renamed")
+      self.assertEqual(inv_by_path["src/renamed_café.py"]["previousPath"], "src/old_name.py")
+
+      # Coverage accounting distinguishes examined, skipped, unsupported
+      cov = report["coverage"]
+      self.assertEqual(cov["totalChanged"], 13)
+      self.assertEqual(cov["collected"], 13)
+      self.assertEqual(cov["examined"], 6)
+      self.assertEqual(cov["unsupported"], 2)  # logo.bin + notes.customext
+      self.assertEqual(cov["skipped"], 5)
+      self.assertEqual(cov["examined"] + cov["skipped"] + cov["unsupported"], cov["totalChanged"])
+
+      # Full diff preservation + per-file data-only JSON artifacts (even for long/skipped files)
+      fmt_diff = report["fileDiffs"]["src/ui/formatting_noise.py"]
+      self.assertGreater(fmt_diff["fullPatchLines"], 300)
+      self.assertIn("+x_179  =  179  +  1", fmt_diff["fullPatch"])
+      self.assertTrue(fmt_diff["truncatedPreview"])
+      artifact_file = diffs_out / fmt_diff["diffArtifact"]
+      self.assertTrue(artifact_file.exists())
+      artifact_json = fetch_repo.json.loads(artifact_file.read_text(encoding="utf-8"))
+      self.assertEqual(artifact_json["schemaVersion"], "visual-pr.diff-artifact.v1")
+      self.assertIn("+x_179  =  179  +  1", artifact_json["patch"])
+
+      # Multi-hunk diff across the two feat commits retains all 3 hunks
+      info_hunks = fetch_repo.fetch_git_diff(repo, "feat/security~1..feat/security", max_files=10)
+      long_diff_entry = info_hunks["file_diffs"]["src/long_diff.py"]
+      self.assertEqual(long_diff_entry["hunkCount"], 3)
+      self.assertIn("hunk 1", long_diff_entry["fullPatch"])
+      self.assertIn("hunk 2", long_diff_entry["fullPatch"])
+      self.assertIn("hunk 3", long_diff_entry["fullPatch"])
+
+      # Deliberate working-tree comparison reads dirty working tree explicitly
+      wt_info = fetch_repo.fetch_git_diff(repo, "HEAD", working_tree=True, max_files=10)
+      self.assertTrue(wt_info["provenance"]["includesWorkingTree"])
+      self.assertEqual(wt_info["provenance"]["sourceMode"], "working-tree")
+      self.assertIn("polluted_local_edit", wt_info["files"]["src/auth/guard.py"])
+
+      # Svelte, Solidity, and Protobuf symbol extraction
+      svelte_meta = fetch_repo.parse_file_metadata("Panel.svelte", (repo / "src" / "ui" / "Panel.svelte").read_text(encoding="utf-8") if (repo / "src" / "ui" / "Panel.svelte").exists() else "<script>\nexport function togglePanel() {}\n</script>")
+      self.assertIn("togglePanel", [s["name"] for s in svelte_meta["symbols"]])
+      sol_meta = fetch_repo.parse_file_metadata("Vault.sol", "contract Vault {\n  event Deposit(address user);\n}\n")
+      self.assertIn("Vault", [s["name"] for s in sol_meta["symbols"]])
+      proto_meta = fetch_repo.parse_file_metadata("auth.proto", "service AuthService {\n  rpc Verify (TokenReq) returns (TokenResp);\n}\nmessage TokenReq {}\n")
+      proto_syms = [s["name"] for s in proto_meta["symbols"]]
+      self.assertIn("AuthService", proto_syms)
+      self.assertIn("TokenReq", proto_syms)
+
+  def test_v1_malformed_python_ast_and_github_api_errors_and_missing_git(self) -> None:
+    # 1. Malformed Python AST (SyntaxError, ValueError with NUL byte, RecursionError) must not abort
+    bad_syntax = fetch_repo.parse_file_metadata("broken.py", "def broken(:\n  pass\n")
+    self.assertEqual(bad_syntax["symbols"], [])
+    self.assertTrue(bad_syntax.get("parseWarnings"))
+    self.assertIn("SyntaxError", bad_syntax["parseWarnings"][0])
+
+    nul_bytes = fetch_repo.parse_file_metadata("nul.py", "x = 1\x00y = 2\n")
+    self.assertTrue(nul_bytes.get("parseWarnings"))
+    self.assertIn("null", nul_bytes["parseWarnings"][0].lower())
+
+    with unittest.mock.patch.object(fetch_repo.ast, "parse", side_effect=ValueError("invalid source value")):
+      val_meta = fetch_repo.parse_file_metadata("val_err.py", "x = 1\n")
+      self.assertTrue(val_meta.get("parseWarnings"))
+      self.assertIn("ValueError", val_meta["parseWarnings"][0])
+
+    with unittest.mock.patch.object(fetch_repo.ast, "parse", side_effect=RecursionError("max depth")):
+      rec_meta = fetch_repo.parse_file_metadata("deep.py", "x = (((1)))\n")
+      self.assertTrue(rec_meta.get("parseWarnings"))
+      self.assertIn("RecursionError", rec_meta["parseWarnings"][0])
+
+    # 2. GitHub API errors: 404 private/missing, 403 rate limit, 403 forbidden, network error, secret redaction
+    from email.message import Message
+    import io
+
+    def make_http_err(code: int, body: bytes, headers_dict: dict[str, str] | None = None):
+      hdrs = Message()
+      for k, v in (headers_dict or {}).items():
+        hdrs[k] = v
+      return fetch_repo.urllib_error.HTTPError(
+          "https://api.github.com/repos/org/priv", code, "err", hdrs, io.BytesIO(body)
+      )
+
+    with unittest.mock.patch.object(
+        fetch_repo.urllib_request, "urlopen", side_effect=make_http_err(404, b'{"message":"Not Found"}')
+    ):
+      with self.assertRaises(fetch_repo.FetchError) as cm:
+        fetch_repo.fetch_github_public("org/priv")
+      self.assertEqual(cm.exception.kind, "not_found")
+      self.assertIn("gh auth login", str(cm.exception))
+
+    with unittest.mock.patch.object(
+        fetch_repo.urllib_request,
+        "urlopen",
+        side_effect=make_http_err(
+            403,
+            b'{"message":"API rate limit exceeded"}',
+            {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1799999999"},
+        ),
+    ):
+      with self.assertRaises(fetch_repo.FetchError) as cm:
+        fetch_repo.fetch_github_public("org/pub")
+      self.assertEqual(cm.exception.kind, "rate_limit")
+      self.assertIn("rate limit", str(cm.exception).lower())
+
+    with unittest.mock.patch.object(
+        fetch_repo.urllib_request,
+        "urlopen",
+        side_effect=make_http_err(403, b'{"message":"Forbidden with token ghp_superSecretToken123456"}'),
+    ):
+      with self.assertRaises(fetch_repo.FetchError) as cm:
+        fetch_repo.fetch_github_public("org/priv")
+      self.assertEqual(cm.exception.kind, "auth")
+      self.assertNotIn("ghp_superSecretToken123456", str(cm.exception))
+      self.assertIn("[REDACTED]", str(cm.exception))
+
+    with unittest.mock.patch.object(
+        fetch_repo.urllib_request,
+        "urlopen",
+        side_effect=fetch_repo.urllib_error.URLError("DNS lookup failed"),
+    ):
+      with self.assertRaises(fetch_repo.FetchError) as cm:
+        fetch_repo.fetch_github_public("org/pub")
+      self.assertEqual(cm.exception.kind, "network")
+      self.assertIn("transient", str(cm.exception).lower())
+
+    # 3. Missing git executable and bad git revision report actionable FetchError with context
+    with unittest.mock.patch.object(fetch_repo, "_resolve_executable", return_value=None):
+      with self.assertRaises(fetch_repo.FetchError) as cm:
+        fetch_repo.fetch_git_diff(REPO_ROOT, "HEAD~1..HEAD")
+      self.assertEqual(cm.exception.kind, "git_missing")
+
+    if shutil.which("git"):
+      with tempfile.TemporaryDirectory() as tmp:
+        not_a_repo = pathlib.Path(tmp)
+        with self.assertRaises(fetch_repo.FetchError) as cm:
+          fetch_repo.fetch_git_diff(not_a_repo, "HEAD~1..HEAD")
+        self.assertEqual(cm.exception.kind, "git_command")
+        self.assertIn("exit", str(cm.exception))
+
 
 if __name__ == "__main__":
   unittest.main()
