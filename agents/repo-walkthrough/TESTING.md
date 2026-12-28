@@ -8,13 +8,16 @@ Unit, pipeline, end-to-end browser, clean-room Linux container (`bwrap`), and cr
 # 1. Validate plugin manifest and skill bundle strictly (0 errors, 0 warnings)
 agy plugin validate . --strict
 
-# 2. Python repository & git-diff analyzer tests
+# 2. Python repository & git-diff analyzer tests (including V1 impact ranking, provenance, AST & API error tests)
 python3 tests/test_fetch_repo.py -v
 
-# 3. Node.js validator, TTS, cross-platform helpers, and build pipeline tests
+# 3. Node.js validator, V1 analysis enrichment, scope filtering, provider-agnostic media & OpenCode packaging tests
 node tests/test_pipeline.mjs
 
-# 4. Headless Chromium/Edge UI, mobile/desktop SVG geometry, and MP4 video E2E tests
+# 4. Headless Chrome V1 interactive viewer + legacy compatibility E2E tests (Python Playwright)
+python3 tests/test_v1_browser_e2e.py -v
+
+# 5. Headless Chromium/Edge UI, mobile/desktop SVG geometry, and MP4 video E2E tests (Node Playwright + ffmpeg)
 node tests/test_ui_e2e.mjs
 ```
 

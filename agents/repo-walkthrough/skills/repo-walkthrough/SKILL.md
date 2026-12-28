@@ -1,157 +1,252 @@
 ---
 name: repo-walkthrough
 description: >-
-  Generate an interactive codebase architecture graph website and optional
-  voice-narrated MP4 walkthrough video for any local, public GitHub, or
-  private GitHub repository. Use when the user asks to visualize a codebase,
-  build an interactive repo walkthrough website, or generate a walkthrough
-  video for a repository or git diff.
+  Generate an intent-first Visual PR code review and interactive architecture
+  walkthrough website (plus optional scoped audio or MP4 video) for any Git
+  diff, pull request, local directory, or GitHub repository. Explains what
+  changed, why it changed, why the chosen implementation method was used,
+  trade-offs, and alignment with engineering intent without requiring Gemini
+  or paid API keys.
 compatibility: >-
-  Website mode requires Python 3, Node.js 20.11+, and a browser, with an
-  optional GEMINI_API_KEY for Gemini TTS audio. Website and video mode
-  additionally requires GEMINI_API_KEY, ffmpeg, and Playwright (Chrome,
-  Chromium, or Edge).
+  Website mode requires only Python 3, Node.js 20.11+, Git (for diff analysis),
+  and a browser, with zero API keys or external providers required. Optional
+  MP4 video mode uses local video tools such as Remotion or Playwright plus
+  ffmpeg, paired with any approved external TTS audio manifest or --silent.
 metadata:
   author: Google
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
-# Repo Walkthrough Skill
+# Visual PR / Repo Walkthrough Skill (V1)
 
-Turn any repository (local directory, public GitHub repo, private GitHub repo,
-or git diff) into an interactive architecture graph website and an optional
-voice-narrated MP4 walkthrough video.
+Turn any pull request, Git revision range, working-tree diff, or repository
+into an interactive, offline-capable **Visual PR** review website and optional
+scoped audio or video walkthrough.
 
 In all commands below, `<skill-dir>` refers to the directory containing this
-`SKILL.md` file, such as `<plugin-root>/skills/repo-walkthrough` when installed
-as an Antigravity plugin, or `~/.gemini/config/skills/repo-walkthrough`,
-`~/.claude/skills/repo-walkthrough`, or `.agents/skills/repo-walkthrough` when
-copied as a standalone skill.
+`SKILL.md` file, such as:
 
-## Output Options
+- **OpenCode**: `.opencode/skills/repo-walkthrough` (project) or
+  `~/.config/opencode/skills/repo-walkthrough` (global)
+- **Antigravity**: `<plugin-root>/skills/repo-walkthrough`,
+  `~/.gemini/config/skills/repo-walkthrough`, or
+  `.agents/skills/repo-walkthrough`
+- **Claude Code**: `.claude/skills/repo-walkthrough` or
+  `~/.claude/skills/repo-walkthrough`
+- **Cursor, Codex, and Agent Skills hosts**: `.agents/skills/repo-walkthrough`
+  or `.cursor/skills/repo-walkthrough`
 
-Support two modes (ask the user which they want if not specified, or default to
-**Website** first and offer **Website + Video**):
+## Core Product Principle (Non-Negotiable)
 
-1.  **Option 1: Website (`--mode website`)**
-    -   Generates a standalone interactive architecture viewer (`index.html` +
-        `data.js`) from `<skill-dir>/assets/index.tmpl` where users can explore
-        the layered graph, click any file or connection to inspect its role and
-        code, and play a step-by-step voice-narrated walkthrough.
-    -   Synthesizes Gemini TTS audio (`audio/step-*.wav` via
-        `gemini-3.8-flash-tts`, or `gemini-3.8-flash-lite-tts` when
-        `GEMINI_TTS_MODEL` is set) when `GEMINI_API_KEY` is available, or falls
-        back to browser speech synthesis with `--no-tts`.
-2.  **Option 2: Website + Video (`--mode video`)**
-    -   Builds the interactive website first, synthesizes Gemini TTS narration,
-        and renders an animated MP4 walkthrough video (`<slug>-walkthrough.mp4`)
-        that steps through each layer and highlights files as they are
-        discussed.
+**Working code does not necessarily represent the correct implementation.**
 
-## Prerequisites
+Every Visual PR review, written explanation, graph relationship, and optional
+narration MUST help the reviewer evaluate five questions without reading every
+changed line first while retaining exact diff access on expansion:
 
-Run `node <skill-dir>/scripts/build_walkthrough.mjs --check-prereqs` to check
-the environment.
+1. **What was changed** (exact files, statuses, renames, deletions, and diff anchors).
+2. **Why it was changed** (intended engineering outcome).
+3. **Why this particular implementation method was selected** (design choice over alternatives).
+4. **What trade-offs and implications were introduced** (coupling, edge cases, risk, maintenance cost).
+5. **Whether the implementation aligns with the original engineering intent** (`aligned`, `diverges`, `needs-verification`, or `unknown`).
 
-| Dependency | Website Only (`--mode website`) | Website + Video (`--mode video`) | Purpose |
+### Intent Provenance Rules
+
+- Prefer running this skill with the agent that authored the changes so you can
+  draw on user-visible task context, plans, decisions, commits, and diffs.
+- **Never** ask for private chain-of-thought, **never** fabricate rationale,
+  and **never** present inferred intent as author fact.
+- Always label intent provenance explicitly as `author-stated`,
+  `supported-inference`, or `unknown`.
+- If original authoring context is unavailable, ground intent in the PR
+  description, issue text, commit messages, and code evidence, and ask the user
+  only if essential.
+
+## Output Options (Website First, Provider-Agnostic)
+
+1. **Interactive Website (`--mode website`, default)**
+   - Works 100% offline after build with **zero Gemini key, zero paid APIs,
+     and zero external providers**.
+   - Supports Quick vs Detailed presentation modes, comprehensive changed-file
+     coverage inventory, deterministic full-diff expansion (zero repeat AI
+     calls), progressive cycle-safe graph expansion and collapse, and
+     branch/group scope selection with manual host handoff.
+2. **Scoped Audio Overview or Website + MP4 Video (optional)**
+   - Users can select a single node, an outgoing/incoming branch, a manual group
+     of files, or the entire walkthrough and hand the resulting scoped request
+     JSON/instruction to the host agent.
+   - Generate media **strictly for the requested scope**, excluding unrelated
+     files.
+
+## Prerequisites & Media Discovery
+
+Check core tools and local media availability (never prints secret values):
+
+```bash
+node <skill-dir>/scripts/build_walkthrough.mjs --check-prereqs
+node <skill-dir>/scripts/build_walkthrough.mjs --discover-media
+```
+
+| Dependency | Website Mode (`--mode website`) | Optional Video Mode (`--mode video`) | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Python 3** | Required | Required | Runs `fetch_repo.py` to analyze local or GitHub repositories. |
-| **Node.js 20.11+** | Required | Required | Runs the build, audio, and video scripts. |
-| **`GEMINI_API_KEY`** | Optional (`--no-tts` uses browser speech) | **Required** | Generates Gemini TTS narration and aligns spoken cues. |
-| **`ffmpeg`** | Not required | **Required** | Encodes the rendered frames and audio into an MP4 video. |
-| **Playwright + Chrome/Edge** | Optional | **Required** | Renders walkthrough frames in headless Chrome, Chromium, or Edge. |
-| **`gh` CLI** | Optional (private repos only) | Optional (private repos only) | Needed only for private GitHub repositories (`--mode gh`). |
+| **Python 3** | Required | Required | Runs `fetch_repo.py` for Git diff and repo analysis. |
+| **Node.js 20.11+** | Required | Required | Runs validation, enrichment, scope filtering, and build scripts. |
+| **Git** | Required for `--diff` | Required for `--diff` | Resolves merge-base, Git objects, renames, and full diffs. |
+| **`gh` CLI** | Optional (private GitHub repos) | Optional (private GitHub repos) | Fetches private GitHub repositories via `--mode gh`. |
+| **API Keys / Paid TTS** | **Not required** | **Not required** (`--silent` or free/local TTS supported) | Only used when explicitly approved by the user. |
+| **Playwright + `ffmpeg`** (or Remotion) | Not required | Required for local MP4 rendering | Renders walkthrough frames and encodes MP4 with external audio or `--silent`. |
 
 ## Step-by-Step Workflow
 
-### Step 1: Analyze the Target Repository (or Git Diff Range)
+### Step 1: Collect Comprehensive Evidence (Separate Collection From Display)
 
-Run [fetch_repo.py](./scripts/fetch_repo.py) against a local path, `owner/repo`,
-or GitHub URL (including `/tree/<branch>/<subpath>`), or pass
-`--diff <rev-range>` to analyze a git diff across commits. On Windows, use
-`py -3` (or `python`) if `python3` is unavailable, and write output to
-`$env:TEMP\repo-analysis.json` in PowerShell (or `%TEMP%\repo-analysis.json` in
-`cmd.exe`) instead of `/tmp/`:
+Run [fetch_repo.py](./scripts/fetch_repo.py) on a Git diff range, working tree,
+local path, or GitHub target. On Windows PowerShell, use `py -3` if `python3`
+is unavailable and write outputs to `$env:TEMP` instead of `/tmp/`.
 
 ```bash
-# Full repository or monorepo subdirectory (on Windows PowerShell, use py -3 and $env:TEMP)
+# PR or branch comparison (three-dot resolves merge-base and reads exact Git objects)
+python3 <skill-dir>/scripts/fetch_repo.py \
+  <local-repo-path> \
+  --diff <base-ref>...<head-ref> \
+  --json /tmp/pr-analysis.json
+
+# Deliberate working-tree diff (explicitly marked includesWorkingTree=true)
+python3 <skill-dir>/scripts/fetch_repo.py \
+  <local-repo-path> \
+  --working-tree \
+  --json /tmp/wt-analysis.json
+
+# Full repository or monorepo subdirectory
 python3 <skill-dir>/scripts/fetch_repo.py \
   <owner/repo-or-local-path> \
   --json /tmp/repo-analysis.json
-
-# Git diff walkthrough (e.g. changes between two commits or branches)
-python3 <skill-dir>/scripts/fetch_repo.py \
-  <local-repo-path> \
-  --diff <base-rev>..<head-rev> \
-  --json /tmp/diff-analysis.json
 ```
 
-Read `/tmp/repo-analysis.json` (or `$env:TEMP\repo-analysis.json` on Windows,
-and inspect any additional key files if needed) to understand the codebase's
-entry points, execution engine, core domain modules, data/event flows, and
-tools/storage adapters.
+Inspect `/tmp/pr-analysis.json` (or `$env:TEMP\pr-analysis.json` on Windows):
 
-### Step 2: Author `data.js` (5 Layers Default, 12-18 Nodes, 6-8 Walkthrough Steps)
+- Review `provenance` (exact `baseSha`, `headSha`, `mergeBaseSha`, and whether
+  working-tree edits were deliberately included).
+- Review the full `inventory` and `coverage` counts (`totalChanged`,
+  `collected`, `examined`, `skipped`, `unsupported`). Every changed file,
+  including tests, migrations, lockfiles, manifests, configs, generated files,
+  binaries, `.svelte`, `.sol`, and `.proto`, is inventoried without silent
+  omission.
+- Use impact-based ranking rather than line count alone: a 2-line auth,
+  contract, migration, state, or concurrency fix must outrank a 400-line
+  formatting or lockfile diff.
 
-Follow the schema and coordinate grid in
-[data-schema.md](./references/data-schema.md):
+### Step 2: Author Intent-First `data.js` and Validate Relationships
 
-1.  **Curate 10-18 High-Signal Files Across 5 Horizontal Layers by Default
-    (Flexible: 3-6 Layers)**:
-    -   **5 layers is the recommended default** for most projects, with **3-4
-        layers** for smaller utilities/CLIs or **6 layers** for deeper systems
-        (space rows evenly by `~124px` starting at `y = 26`):
-        -   Row 0 (`entry`, `y = 26`): Entry points, CLI, HTTP server, package
-            exports
-        -   Row 1 (`engine`, `y = 150`): Orchestrators, runners, workflow
-            engines
-        -   Row 2 (`agents`, `y = 274`): Core domain abstractions, agents,
-            controllers
-        -   Row 3 (`flows`, `y = 398`): Pipelines, request/response flows, event
-            handling
-        -   Row 4 (`capabilities`, `y = 522`): Tools, model adapters,
-            persistence, evaluation
-        -   *(Optional Row 5, `y = 646`: Infrastructure or external storage when
-            6 layers are needed)*
-2.  **Enforce Zero-Overlap Geometry**:
-    -   Keep `x: 14..190` clear for left section headers, place all node boxes
-        at `x >= 200` (at most 4 nodes per row), and wire edges between adjacent
-        layers so arrows do not cross.
-3.  **Write 6-8 Narrative Steps Focused on Transformations & Downstream Flow**:
-    -   **Explain transformations, not syntax**: Explain what input each file
-        takes, what transformation or logic it performs, and how its output is
-        used downstream. Avoid reciting raw code syntax, internal table names,
-        or model endpoint strings in `narration`.
-    -   Show exact original filenames (`__init__.py`, `_workflow.py`,
-        `cli_tools_click.py`) in `label`, `title`, and `summary`. In
-        `narration`, use natural spoken filenames (`init.py`, `workflow.py`,
-        `cli tools click.py`) and skip any *"Welcome to..."* intro.
-    -   **Synchronize `cues` with spoken narration**:
-        -   List `cues` in the exact chronological order files are discussed in
-            `narration`, and only include nodes that are discussed in that step.
-        -   Anchor each cue's `phrase` directly to the exact spoken target
-            filename (e.g. `"03 vision extraction.sql"`, `"in route.ts"`) so the
-            highlight switches right when the file is mentioned.
+Follow [data-schema.md](./references/data-schema.md):
 
-### Step 3: Validate & Build (Website or Website + Video)
+1. **Curate High-Signal Files Across 3-6 Horizontal Layers (5 Default)**:
+   - Keep `x: 14..190` clear for left layer labels and place nodes at `x >= 200`
+     with zero bounding-box overlap.
+   - Include `reviewMeta` (`intent`, `tradeoffs`, `findings` with explicit
+     boolean `verified`, and `coverage` — never claim `fullyReviewed: true` if
+     any changed files were skipped or unsupported).
+   - Include per-node `impact` and `intent` (`outcome`, `chosenMethod`,
+     `tradeoffs`, `alignment`, `alignmentNote`, `provenance`, `evidence`).
+   - Provide concise `summary` (Quick View) and optional richer
+     `detailedSummary` + `intent` (Detailed View) on each walkthrough step.
+2. **Validate Every Graph Relationship Against Real Source Evidence**:
+   - Check every edge against actual imports, calls, configs, or diff hunks in
+     the collected evidence.
+   - Include `directionLabel`, `whatFlows`, `whyItMatters`, and `evidence`
+     (`sourceFile`, `line`, `quote`).
+   - Remove unsupported edges or explicitly mark them `uncertain: true` and
+     `verified: false`. Never fabricate architecture links.
+3. **Explain Intent, Method, and Flow in Narration**:
+   - Summarize objective, chosen implementation method, trade-offs, and key
+     filenames instead of reciting code line by line.
+   - Show exact filenames (`__init__.py`, `guard_a.py`) in UI fields and use
+     natural spoken filenames (`init.py`, `guard a.py`) in `narration`.
+   - Anchor `cues[].phrase` chronologically to exact substrings in `narration`.
 
-Use [build_walkthrough.mjs](./scripts/build_walkthrough.mjs) to validate
-`data.js` and build `index.html` into `<out-dir>` (e.g. `/tmp/walkthrough-out`
-or `$env:TEMP\walkthrough-out` on Windows PowerShell). Always open the generated
-`index.html` end product rather than raw `.tmpl` templates:
+### Step 3: Deterministically Attach Full Diffs, Verify Edges, and Build Website
+
+Pass `--analysis /tmp/pr-analysis.json` to
+[build_walkthrough.mjs](./scripts/build_walkthrough.mjs) so it deterministically
+attaches every changed file's complete unified diff (`fullPatch` or external
+data-only `diffs/*.json` artifacts for very large diffs), merges exact
+provenance and coverage accounting, and verifies edges against collected
+evidence:
 
 ```bash
-# Option 1: Website only
+# Build offline interactive Visual PR website (zero API keys required)
 node <skill-dir>/scripts/build_walkthrough.mjs \
   --data <out-dir>/data.js \
+  --analysis /tmp/pr-analysis.json \
+  --prune-unsupported-edges \
   --out-dir <out-dir> \
   --mode website \
   --open
+```
 
-# Option 2: Website + MP4 Video
+Note on large externalized diffs: diffs under `--large-diff-bytes` (default
+120 KiB) are embedded for instant `file://` offline expansion. Larger diffs are
+stored as validated data-only JSON under `<out-dir>/diffs/*.json`, which can be
+loaded on demand when served over local HTTP (for example
+`python3 -m http.server` inside `<out-dir>`).
+
+### Step 4: Handle Scoped Audio or Video Handoff Requests (Optional)
+
+When the user hands you a `visual-pr.media-request.v1` JSON or copied host
+instruction from the viewer's **Scope** panel:
+
+1. **Respect the Scope Strictly**:
+   - Cover ONLY the selected `scope.nodeIds` / `scope.files`. Exclude all
+     unrelated files.
+   - You can filter an existing site deterministically with
+     `--scope-request <scoped-request.json>`.
+2. **Discover Approved Tools Safely (No Secret Exposure)**:
+   - Run `node <skill-dir>/scripts/build_walkthrough.mjs --discover-media` and
+     inspect tools already available in the user's host environment.
+   - **Never** read API key values into model context, print them in logs, pass
+     them on shell history, upload `.env` files, scan arbitrary private
+     directories, or execute untrusted repository scripts to discover tools.
+   - When the user approves a provider API with a specified `.env` path or
+     environment variable, load credentials inside runtime code only.
+3. **Offer Free Options First and Ask Before Paid or Third-Party Calls**:
+   - Check local/free options first (browser Web Speech, `piper`, `espeak-ng`,
+     macOS `say`, or silent video with `--silent`).
+   - If the user wants higher-quality cloud TTS, verify current access and
+     pricing before recommending paid providers ranked on intelligibility,
+     technical pronunciation, naturalness, stability, and cost, and obtain
+     explicit user approval before any paid or third-party API call.
+   - Send curated narration text rather than raw repository contents to
+     external TTS services.
+4. **Apply the Default Voice Profile**:
+   - Choose a voice ID that naturally provides a **calm, clear, comfortable
+     medium-to-low pitch**, deliberate slower conversational delivery, strong
+     technical articulation, and consistent volume. Avoid shrill or
+     high-pitched voices rather than forcing distorted pitch/rate shifts.
+5. **Render Scoped Video Using Approved Local Renderer**:
+   - Prefer faithful diagram/source rendering over generative animation.
+   - Use Remotion if installed and approved, or reuse
+     [render_video.mjs](./scripts/render_video.mjs) with a provider-independent
+     audio timing manifest (`--audio-manifest <file.json>`) or explicit silent
+     output (`--silent`):
+
+```bash
+# Scoped MP4 video using any external TTS audio + timing manifest
 node <skill-dir>/scripts/build_walkthrough.mjs \
   --data <out-dir>/data.js \
-  --out-dir <out-dir> \
+  --scope-request <scoped-request.json> \
+  --audio-manifest <scoped-out>/audio/manifest.json \
+  --out-dir <scoped-out> \
+  --mode video
+
+# Scoped silent MP4 video (zero TTS provider or API key required)
+node <skill-dir>/scripts/build_walkthrough.mjs \
+  --data <out-dir>/data.js \
+  --scope-request <scoped-request.json> \
+  --out-dir <scoped-out> \
   --mode video \
-  --open
+  --silent
 ```
+
+If local video prerequisites (`ffmpeg`, Playwright, or Remotion) are absent,
+keep the interactive website fully usable and provide clear instructions for
+installing the missing local prerequisite.
