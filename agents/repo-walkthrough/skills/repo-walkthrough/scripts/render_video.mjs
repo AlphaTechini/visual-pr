@@ -36,8 +36,9 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import vm from "node:vm";
 
-import { safeExecOptions } from "./generate_live_audio.mjs";
+import { alignStepCues, safeExecOptions } from "./generate_live_audio.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -45,11 +46,14 @@ const USAGE_TEXT = `Usage:
   node skills/repo-walkthrough/scripts/render_video.mjs --dir <site-dir> [options]
 
 Options:
-  --dir <dir>        Built website directory containing index.html, data.js, and audio/manifest.json
-  --out <file.mp4>   Output MP4 file path (defaults to <site-dir>/walkthrough.mp4)
-  --fps <number>     Frames per second between 1 and 60 (default: 12, or VIDEO_FPS)
-  --speed <number>   Playback speed multiplier between 0.5 and 2.0 (default: 1.0, or VIDEO_SPEED)
-  -h, --help         Show this help message and exit
+  --dir <dir>              Built website directory containing index.html and data.js
+  --out <file.mp4>         Output MP4 file path (defaults to <site-dir>/walkthrough.mp4)
+  --manifest <file.json>   Provider-independent audio & timing manifest JSON (defaults to <site-dir>/audio/manifest.json)
+  --silent                 Render an explicitly requested silent MP4 walkthrough (no TTS audio required)
+  --step-duration <sec>    Default per-step duration in seconds when --silent is used (default: estimated or 5.0)
+  --fps <number>           Frames per second between 1 and 60 (default: 12, or VIDEO_FPS)
+  --speed <number>         Playback speed multiplier between 0.5 and 2.0 (default: 1.0, or VIDEO_SPEED)
+  -h, --help               Show this help message and exit
 `;
 
 function isPluginOrRepoRoot(dir) {
@@ -93,6 +97,9 @@ function parseArgs(argv) {
   const opts = {
     dir: null,
     out: null,
+    manifest: null,
+    silent: false,
+    stepDuration: null,
     fps: Number(process.env.VIDEO_FPS || 12),
     speed: Number(process.env.VIDEO_SPEED || 1.0),
     help: false,
@@ -105,6 +112,12 @@ function parseArgs(argv) {
       opts.dir = path.resolve(requirePathValue(argv, i++, "--dir"));
     } else if (a === "--out") {
       opts.out = path.resolve(requirePathValue(argv, i++, "--out"));
+    } else if (a === "--manifest") {
+      opts.manifest = path.resolve(requirePathValue(argv, i++, "--manifest"));
+    } else if (a === "--silent") {
+      opts.silent = true;
+    } else if (a === "--step-duration") {
+      opts.stepDuration = requireNumericValue(argv, i++, "--step-duration");
     } else if (a === "--fps") {
       opts.fps = requireNumericValue(argv, i++, "--fps");
     } else if (a === "--speed") {
@@ -121,6 +134,9 @@ function parseArgs(argv) {
   }
   if (!Number.isFinite(opts.speed) || !(opts.speed >= 0.5 && opts.speed <= 2.0)) {
     throw new Error("--speed must be between 0.5 and 2.0");
+  }
+  if (opts.stepDuration !== null && (!Number.isFinite(opts.stepDuration) || opts.stepDuration < 0.5 || opts.stepDuration > 120)) {
+    throw new Error("--step-duration must be between 0.5 and 120 seconds");
   }
   return opts;
 }
@@ -247,14 +263,124 @@ function resolveContainedAudioPath(webDir, relFile) {
   return resolvedWav;
 }
 
+function loadWalkthroughDataFromDir(webDir) {
+  const dataPath = path.join(webDir, "data.js");
+  if (!fs.existsSync(dataPath)) return null;
+  const windowObj = Object.create(null);
+  const sandbox = Object.assign(Object.create(null), { window: windowObj });
+  vm.runInNewContext(fs.readFileSync(dataPath, "utf8"), sandbox, { timeout: 2000 });
+  return windowObj.WALKTHROUGH_DATA || windowObj.ADK_DATA || null;
+}
+
+function estimateStepDurationSec(narration = "", defaultSec = 5.0) {
+  const words = String(narration || "").trim().split(/\s+/).filter(Boolean).length;
+  if (!words) return defaultSec;
+  // ~135 wpm deliberate conversational delivery, clamped to 3.5..18s for silent stepping
+  return Number(Math.max(3.5, Math.min(18, words / 2.25)).toFixed(2));
+}
+
+function normalizeAudioManifest(rawManifest) {
+  const isObj = rawManifest && typeof rawManifest === "object" && !Array.isArray(rawManifest);
+  const steps = Array.isArray(rawManifest)
+    ? rawManifest
+    : isObj && Array.isArray(rawManifest.steps)
+      ? rawManifest.steps
+      : null;
+  if (!steps || steps.length === 0) {
+    throw new Error("Audio manifest is empty or missing a 'steps' array.");
+  }
+  const silent = Boolean(isObj && rawManifest.silent);
+  const provider = isObj && rawManifest.provider ? String(rawManifest.provider) : "external";
+  const normalizedSteps = steps.map((item, idx) => {
+    if (!item || typeof item !== "object") {
+      throw new Error(`Audio manifest step at index ${idx} must be an object.`);
+    }
+    const stepNum = item.step ?? idx + 1;
+    if (!Number.isInteger(stepNum) || stepNum < 1) {
+      throw new Error(`Invalid manifest step number '${stepNum}': expected integer >= 1.`);
+    }
+    const rawSegments = Array.isArray(item.segments)
+      ? item.segments
+      : Array.isArray(item.wordTimestamps)
+        ? item.wordTimestamps.map((w, wIdx) => ({
+            seg: wIdx,
+            startSec: Number(w.startSec ?? w.start ?? 0),
+            endSec: Number(w.endSec ?? w.end ?? w.startSec ?? w.start ?? 0),
+            text: String(w.word ?? w.text ?? ""),
+          }))
+        : null;
+    return {
+      step: stepNum,
+      title: String(item.title || `Step ${stepNum}`),
+      file: item.file ? String(item.file) : null,
+      durationSec: item.durationSec !== undefined && item.durationSec !== null ? Number(item.durationSec) : null,
+      alignedCues: Array.isArray(item.alignedCues)
+        ? item.alignedCues
+        : Array.isArray(item.cues)
+          ? item.cues
+          : null,
+      segments: rawSegments,
+      narration: item.narration ? String(item.narration) : "",
+    };
+  });
+  return { silent, provider, steps: normalizedSteps };
+}
+
+function buildSilentManifest(data, stepDurationOverride = null) {
+  if (!data || !Array.isArray(data.walkthrough) || data.walkthrough.length === 0) {
+    throw new Error("Cannot build silent video manifest: walkthrough steps missing in data.js.");
+  }
+  return {
+    schemaVersion: "visual-pr.audio-manifest.v1",
+    provider: "silent",
+    silent: true,
+    steps: data.walkthrough.map((st, idx) => ({
+      step: st.step ?? idx + 1,
+      title: String(st.title || `Step ${idx + 1}`),
+      file: null,
+      durationSec: stepDurationOverride ?? estimateStepDurationSec(st.narration || st.summary),
+      alignedCues: null,
+      segments: null,
+      narration: String(st.narration || ""),
+    })),
+  };
+}
+
+function alignManifestStepsWithData(manifestSteps, walkthroughSteps = []) {
+  return manifestSteps.map((item, idx) => {
+    const wt = walkthroughSteps[idx];
+    if (Array.isArray(item.alignedCues)) return item;
+    if (Array.isArray(item.segments) && item.segments.length && wt && Array.isArray(wt.cues) && item.durationSec > 0) {
+      return {
+        ...item,
+        alignedCues: alignStepCues(wt.cues, item.segments, item.durationSec),
+      };
+    }
+    return item;
+  });
+}
+
+function probeAudioDurationSec(audioPath, runner = execFileSync, platform = process.platform) {
+  try {
+    const out = String(
+      runner(
+        "ffprobe",
+        ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", audioPath],
+        safeExecOptions({ encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }, platform)
+      )
+    ).trim();
+    const val = Number(out);
+    if (Number.isFinite(val) && val > 0) return Number(val.toFixed(2));
+  } catch {}
+  return null;
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     process.stdout.write(USAGE_TEXT);
     return;
   }
-
-  checkFfmpeg();
 
   const FPS = opts.fps;
   const SPEED = opts.speed;
@@ -270,89 +396,130 @@ async function main() {
     );
   }
 
-  const audioDir = path.join(webDir, "audio");
-  const manifestPath = path.join(audioDir, "manifest.json");
-  if (!fs.existsSync(manifestPath)) {
-    throw new Error(
-      `Missing ${manifestPath}. Run 'node skills/repo-walkthrough/scripts/generate_live_audio.mjs --data <path/to/data.js>' first.`
-    );
+  const walkthroughData = loadWalkthroughDataFromDir(webDir);
+  let normalized = null;
+  if (opts.silent) {
+    normalized = buildSilentManifest(walkthroughData, opts.stepDuration);
+  } else {
+    const manifestPath = opts.manifest || path.join(webDir, "audio", "manifest.json");
+    if (!fs.existsSync(manifestPath)) {
+      throw new Error(
+        `Missing audio timing manifest ${manifestPath}. Supply an external provider-independent manifest via '--manifest <file.json>', pass '--silent' for a silent walkthrough video, or generate step audio with your chosen TTS provider first.`
+      );
+    }
+    normalized = normalizeAudioManifest(JSON.parse(fs.readFileSync(manifestPath, "utf8")));
   }
 
-  const outMp4 = opts.out || path.join(webDir, "walkthrough.mp4");
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  if (!Array.isArray(manifest) || manifest.length === 0) {
-    throw new Error(`Audio manifest ${manifestPath} is empty.`);
-  }
+  checkFfmpeg();
+
+  const isSilent = normalized.silent || normalized.steps.every((s) => !s.file);
+  const manifest = alignManifestStepsWithData(
+    normalized.steps,
+    walkthroughData?.walkthrough || []
+  );
   const totalSteps = manifest.length;
+  const outMp4 = opts.out || path.join(webDir, "walkthrough.mp4");
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "repo-walkthrough-video-"));
   let browser = null;
   let ff = null;
 
   try {
-    // 1. Build a single concatenated WAV audio track with a 0.45s gap between steps
-    const fullAudioWav = path.join(tmpDir, "full-audio.wav");
-    const silenceWav = path.join(tmpDir, "silence.wav");
-    const concatListTxt = path.join(tmpDir, "audio-concat.txt");
-
-    execFileSync(
-      "ffmpeg",
-      [
-        "-y",
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=r=24000:cl=mono",
-        "-t",
-        String(GAP_SEC),
-        "-c:a",
-        "pcm_s16le",
-        silenceWav,
-      ],
-      safeExecOptions({ stdio: "ignore" })
-    );
-
-    const concatLines = [];
     const stepTimings = [];
     let cursorSec = 0;
+    let fullAudioWav = null;
 
-    for (let i = 0; i < totalSteps; i++) {
-      const item = manifest[i];
-      const wavPath = resolveContainedAudioPath(webDir, item.file);
-      if (!fs.existsSync(wavPath)) {
-        throw new Error(`Missing step audio WAV file: ${wavPath}`);
+    if (!isSilent) {
+      // 1. Normalize any external audio format (.wav/.mp3/.m4a/.ogg/.flac) to 24kHz mono PCM WAV and concatenate with gaps
+      fullAudioWav = path.join(tmpDir, "full-audio.wav");
+      const silenceWav = path.join(tmpDir, "silence.wav");
+      const concatListTxt = path.join(tmpDir, "audio-concat.txt");
+
+      execFileSync(
+        "ffmpeg",
+        [
+          "-y",
+          "-f",
+          "lavfi",
+          "-i",
+          "anullsrc=r=24000:cl=mono",
+          "-t",
+          String(GAP_SEC),
+          "-c:a",
+          "pcm_s16le",
+          silenceWav,
+        ],
+        safeExecOptions({ stdio: "ignore" })
+      );
+
+      const concatLines = [];
+      for (let i = 0; i < totalSteps; i++) {
+        const item = manifest[i];
+        const rawAudioPath = resolveContainedAudioPath(webDir, item.file);
+        if (!fs.existsSync(rawAudioPath)) {
+          throw new Error(`Missing step audio file: ${rawAudioPath}`);
+        }
+        const normWavPath = path.join(tmpDir, `norm-step-${i}.wav`);
+        execFileSync(
+          "ffmpeg",
+          ["-y", "-i", rawAudioPath, "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", normWavPath],
+          safeExecOptions({ stdio: "ignore" })
+        );
+        const rawDur =
+          Number.isFinite(item.durationSec) && item.durationSec > 0
+            ? item.durationSec
+            : probeAudioDurationSec(normWavPath) || 5.0;
+        item.durationSec = rawDur;
+        const dur = rawDur / SPEED;
+        const segDur = dur + (i < totalSteps - 1 ? GAP_SEC / SPEED : 0.25 / SPEED);
+
+        stepTimings.push({
+          stepIndex: i,
+          prevStepIndex: Math.max(0, i - 1),
+          startSec: cursorSec,
+          audioDurSec: dur,
+          endSec: cursorSec + segDur,
+        });
+        cursorSec += segDur;
+
+        concatLines.push(formatFfmpegConcatEntry(normWavPath));
+        if (i < totalSteps - 1) {
+          concatLines.push(formatFfmpegConcatEntry(silenceWav));
+        }
       }
-      const dur = Number(item.durationSec) / SPEED;
-      const segDur = dur + (i < totalSteps - 1 ? GAP_SEC / SPEED : 0.25 / SPEED);
 
-      stepTimings.push({
-        stepIndex: i,
-        prevStepIndex: Math.max(0, i - 1),
-        startSec: cursorSec,
-        audioDurSec: dur,
-        endSec: cursorSec + segDur,
-      });
-      cursorSec += segDur;
-
-      concatLines.push(formatFfmpegConcatEntry(wavPath));
-      if (i < totalSteps - 1) {
-        concatLines.push(formatFfmpegConcatEntry(silenceWav));
+      fs.writeFileSync(concatListTxt, concatLines.join("\n") + "\n");
+      const concatFfmpegArgs = ["-y", "-f", "concat", "-safe", "0", "-i", concatListTxt];
+      if (SPEED !== 1) {
+        concatFfmpegArgs.push("-filter:a", `atempo=${SPEED}`);
+      }
+      concatFfmpegArgs.push("-c:a", "pcm_s16le", fullAudioWav);
+      execFileSync("ffmpeg", concatFfmpegArgs, safeExecOptions({ stdio: "ignore" }));
+    } else {
+      for (let i = 0; i < totalSteps; i++) {
+        const item = manifest[i];
+        const rawDur =
+          Number.isFinite(item.durationSec) && item.durationSec > 0
+            ? item.durationSec
+            : opts.stepDuration || 5.0;
+        const dur = rawDur / SPEED;
+        const segDur = dur + (i < totalSteps - 1 ? GAP_SEC / SPEED : 0.25 / SPEED);
+        stepTimings.push({
+          stepIndex: i,
+          prevStepIndex: Math.max(0, i - 1),
+          startSec: cursorSec,
+          audioDurSec: dur,
+          endSec: cursorSec + segDur,
+        });
+        cursorSec += segDur;
       }
     }
-
-    fs.writeFileSync(concatListTxt, concatLines.join("\n") + "\n");
-    const concatFfmpegArgs = ["-y", "-f", "concat", "-safe", "0", "-i", concatListTxt];
-    if (SPEED !== 1) {
-      concatFfmpegArgs.push("-filter:a", `atempo=${SPEED}`);
-    }
-    concatFfmpegArgs.push("-c:a", "pcm_s16le", fullAudioWav);
-    execFileSync("ffmpeg", concatFfmpegArgs, safeExecOptions({ stdio: "ignore" }));
 
     const totalDurationSec = cursorSec;
     const totalFrames = Math.ceil(totalDurationSec * FPS);
 
     console.log(
-      `🎬 Rendering ${totalFrames} animated frames (${totalDurationSec.toFixed(1)}s @ ${FPS}fps, speed ${SPEED}x) -> ${outMp4}...`
+      `🎬 Rendering ${totalFrames} animated frames (${totalDurationSec.toFixed(1)}s @ ${FPS}fps, speed ${SPEED}x${isSilent ? ", silent" : ""}) -> ${outMp4}...`
     );
 
     // 2. Launch headless Chrome (or Edge on Windows) and open built index.html?video=1
@@ -373,7 +540,7 @@ async function main() {
       }
     });
 
-    // Apply acoustically aligned cue timestamps from manifest.json if available
+    // Apply provider-independent aligned cue timestamps from manifest if available
     await page.evaluate((manifestItems) => {
       const d = window.WALKTHROUGH_DATA || window.ADK_DATA;
       if (!d || !Array.isArray(d.walkthrough)) return;
@@ -395,45 +562,42 @@ async function main() {
 
     const cdp = await context.newCDPSession(page);
 
-    // 3. Spawn ffmpeg reading JPEG frames from stdin and muxing with fullAudioWav
+    // 3. Spawn ffmpeg reading JPEG frames from stdin (muxing with fullAudioWav unless silent)
     fs.mkdirSync(path.dirname(outMp4), { recursive: true });
-    ff = spawn(
-      "ffmpeg",
-      [
-        "-loglevel",
-        "error",
-        "-y",
-        "-f",
-        "image2pipe",
-        "-vcodec",
-        "mjpeg",
-        "-framerate",
-        String(FPS),
-        "-i",
-        "-",
-        "-i",
-        fullAudioWav,
-        "-c:v",
-        "libx264",
-        "-pix_fmt",
-        "yuv420p",
-        "-preset",
-        "fast",
-        "-crf",
-        "20",
-        "-r",
-        "30",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "192k",
-        "-shortest",
-        "-movflags",
-        "+faststart",
-        outMp4,
-      ],
-      safeExecOptions({ stdio: ["pipe", "ignore", "inherit"] })
+    const ffArgs = [
+      "-loglevel",
+      "error",
+      "-y",
+      "-f",
+      "image2pipe",
+      "-vcodec",
+      "mjpeg",
+      "-framerate",
+      String(FPS),
+      "-i",
+      "-",
+    ];
+    if (fullAudioWav) {
+      ffArgs.push("-i", fullAudioWav);
+    }
+    ffArgs.push(
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-preset",
+      "fast",
+      "-crf",
+      "20",
+      "-r",
+      "30"
     );
+    if (fullAudioWav) {
+      ffArgs.push("-c:a", "aac", "-b:a", "192k", "-shortest");
+    }
+    ffArgs.push("-movflags", "+faststart", outMp4);
+
+    ff = spawn("ffmpeg", ffArgs, safeExecOptions({ stdio: ["pipe", "ignore", "inherit"] }));
     // Watch ffmpeg from the moment it spawns so a mid-stream exit can never strand the frame loop
     let ffExitInfo = null;
     const ffExited = new Promise((resolve) => {
@@ -550,12 +714,17 @@ async function main() {
 }
 
 export {
+  alignManifestStepsWithData,
+  buildSilentManifest,
   checkFfmpeg,
+  estimateStepDurationSec,
   formatFfmpegConcatEntry,
   getPlaywrightSearchRoots,
   launchChromium,
   loadPlaywright,
+  normalizeAudioManifest,
   parseArgs,
+  probeAudioDurationSec,
   queryGlobalNpmRoot,
   resolveContainedAudioPath,
   resolveRepoRoot,

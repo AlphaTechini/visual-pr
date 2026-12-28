@@ -464,6 +464,120 @@
       padding: 4px 8px; min-width: 34px; font-size: 12px;
     }
   }
+
+  /* Visual PR V1: Intent-First Review, Graph Expansion & Scoped Handoff Styles */
+  .header-review-controls {
+    display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  body.video-mode .header-review-controls {
+    display: none !important;
+  }
+  .vpr-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: 999px;
+    font: 600 10px var(--mono); letter-spacing: 0.03em;
+    text-transform: uppercase; border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .vpr-badge.prov-stated { background: rgba(52, 168, 83, 0.16); border-color: rgba(52, 168, 83, 0.4); color: var(--g-green-light); }
+  .vpr-badge.prov-inferred { background: rgba(251, 188, 4, 0.16); border-color: rgba(251, 188, 4, 0.4); color: var(--g-yellow-light); }
+  .vpr-badge.prov-unknown { background: rgba(139, 155, 180, 0.16); border-color: rgba(139, 155, 180, 0.35); color: var(--ink-2); }
+  .vpr-badge.align-aligned { background: rgba(52, 168, 83, 0.14); border-color: rgba(52, 168, 83, 0.35); color: var(--g-green-light); }
+  .vpr-badge.align-diverges { background: rgba(234, 67, 53, 0.18); border-color: rgba(234, 67, 53, 0.45); color: var(--g-red-light); }
+  .vpr-badge.align-verify { background: rgba(251, 188, 4, 0.16); border-color: rgba(251, 188, 4, 0.4); color: var(--g-yellow-light); }
+  .vpr-badge.impact-high { background: rgba(234, 67, 53, 0.16); border-color: rgba(234, 67, 53, 0.4); color: var(--g-red-light); }
+  .vpr-badge.impact-medium { background: rgba(251, 188, 4, 0.14); border-color: rgba(251, 188, 4, 0.35); color: var(--g-yellow-light); }
+  .vpr-badge.impact-low { background: rgba(139, 155, 180, 0.12); border-color: rgba(139, 155, 180, 0.3); color: var(--ink-3); }
+  .vpr-badge.uncertain { background: rgba(251, 188, 4, 0.15); border-color: rgba(251, 188, 4, 0.4); color: var(--g-yellow-light); }
+  .vpr-badge.cat-pill { background: rgba(138, 180, 248, 0.12); border-color: rgba(138, 180, 248, 0.3); color: var(--g-blue-light); }
+
+  .vpr-section {
+    background: rgba(13, 17, 23, 0.55); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .vpr-section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+    font: 700 11px var(--mono); color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .vpr-kv { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; line-height: 1.5; }
+  .vpr-kv strong.k { color: var(--ink); font-size: 11.5px; font-family: var(--mono); }
+  .vpr-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .vpr-actions button { padding: 4px 8px; font-size: 11.5px; }
+  .vpr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .vpr-chip {
+    font: 500 10.5px var(--mono); color: var(--ink-2);
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 5px; padding: 2px 6px;
+  }
+  .vpr-note {
+    font-size: 12px; color: var(--ink-3); line-height: 1.45;
+    background: rgba(66, 133, 244, 0.08); border: 1px solid rgba(66, 133, 244, 0.25);
+    border-radius: 6px; padding: 8px 10px;
+  }
+  .vpr-warn {
+    font-size: 12px; color: var(--g-yellow-light); line-height: 1.45;
+    background: rgba(251, 188, 4, 0.1); border: 1px solid rgba(251, 188, 4, 0.35);
+    border-radius: 6px; padding: 8px 10px;
+  }
+  .vpr-rel-item {
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px;
+    background: var(--panel); display: flex; flex-direction: column; gap: 6px;
+  }
+  .vpr-rel-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; flex-wrap: wrap; font-size: 12px;
+  }
+  .vpr-rel-dir { font: 600 11px var(--mono); color: var(--g-blue-light); }
+  .vpr-rel-dir.out { color: var(--g-green-light); }
+  .vpr-rel-body { font-size: 12px; color: var(--ink-2); line-height: 1.5; border-top: 1px solid var(--line); padding-top: 6px; }
+  .vpr-rel-body.collapsed { display: none; }
+  .vpr-inv-row {
+    border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px;
+    background: var(--panel); display: flex; flex-direction: column; gap: 4px;
+    font-size: 12px;
+  }
+  .vpr-inv-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .vpr-inv-path { font: 600 11.5px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+  .vpr-scope-list { display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; }
+  .vpr-scope-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    padding: 5px 8px; font: 500 11.5px var(--mono); color: var(--ink);
+  }
+  .vpr-handoff-pre {
+    background: #0a0e14; border: 1px solid var(--line); border-radius: 6px;
+    padding: 8px 10px; font: 11px/1.45 var(--mono); color: var(--ink-2);
+    white-space: pre-wrap; word-break: break-word; max-height: 200px; overflow-y: auto;
+  }
+  .vpr-diff-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; flex-wrap: wrap;
+  }
+  .vpr-diff-count { font: 500 11px var(--mono); color: var(--ink-3); }
+  .vpr-step-intent {
+    margin-top: 4px; font-size: 12.5px; color: var(--ink-3); line-height: 1.45;
+  }
+  /* Progressive graph exploration & scope selection node rings */
+  .node-group.scope-selected .node-rect {
+    stroke: #C58AF9; stroke-width: 2.5;
+    filter: drop-shadow(0 0 8px rgba(161, 66, 244, 0.55));
+  }
+  .node-group.explore-dimmed { opacity: 0.16; }
+  .edge-group.explore-dimmed { opacity: 0.08; }
+  .node-group.explore-expanded .node-rect {
+    stroke: var(--g-yellow-light); stroke-width: 2.2;
+  }
+  @media (max-width: 900px) {
+    body:not(.video-mode) .header-review-controls {
+      order: 2; width: 100%;
+    }
+    body:not(.video-mode) aside {
+      max-height: 360px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -474,6 +588,11 @@
   <h1>google/adk-python</h1>
   <span class="sub">Agent Development Kit · Interactive Architecture Walkthrough</span>
   <span class="spacer"></span>
+  <div class="header-review-controls">
+    <button id="viewModeBtn" title="Switch between Quick overview and Detailed intent/evidence view">Quick View</button>
+    <button id="coverageBtn" style="display: none;" title="Inspect review intent, findings, provenance, and full changed-file coverage">Overview &amp; Coverage</button>
+    <button id="scopeBtn" title="Select a node, branch, or custom group for scoped audio/video handoff">Scope</button>
+  </div>
   <a id="header-github-link" class="btn-link" href="#" target="_blank" rel="noopener" style="display: none; font-size: 12px; color: var(--ink-2);">GitHub ↗</a>
 </header>
 
@@ -959,20 +1078,379 @@
       g.addEventListener("click", ev => {
         ev.stopPropagation();
         if (wasDragged) return;
+        if (ev.shiftKey) {
+          toggleNodeInScope(n.id);
+          return;
+        }
         selectNode(n.id);
       });
       nodeEls[n.id] = { g, n };
     });
   }
 
+  // --- Visual PR V1 State: Presentation Mode, Progressive Graph Exploration, Scope Selection & Full-Diff Expansion ---
+  let viewMode = "quick"; // "quick" | "detailed"
+  let inspectorPanel = "node"; // "node" | "edge" | "overview" | "scope"
+  const DIFF_PAGE_LINES = 250;
+  const expandedDiffs = new Map(); // nodeId -> { expanded: boolean, limit: number, loading?: boolean, error?: string }
+  const diffArtifactCache = new Map(); // artifactRelPath -> string (full patch text)
+  let inventoryFilter = "all";
+  let inventoryPreviewPath = null;
+
+  const exploreState = {
+    active: false,
+    anchorId: null,
+    expandedKeys: new Set(), // "<nodeId>:outgoing" | "<nodeId>:incoming"
+    revealedNodes: new Set(),
+    revealedEdges: new Set(),
+  };
+
+  const scopeState = {
+    mode: "none", // "none" | "node" | "branch" | "manual" | "all"
+    rootId: null,
+    direction: "outgoing", // "outgoing" | "incoming" | "both"
+    nodeIds: new Set(),
+    cycleEdges: [],
+    lastHandoff: null, // { action, request, prompt }
+  };
+
+  function isValidArtifactRelPath(rel = "") {
+    const s = String(rel || "").trim();
+    if (!s || s.startsWith("/") || s.startsWith("\\") || s.includes("..") || s.includes("://")) return false;
+    return /^[A-Za-z0-9._/-]+\.json$/i.test(s);
+  }
+
+  function isKnownNodeId(id) {
+    return typeof id === "string" && Object.prototype.hasOwnProperty.call(nodeById, id);
+  }
+
+  function getAdjacentEdges(nodeId, direction = "outgoing") {
+    return DATA.edges.filter(e => {
+      if (direction === "outgoing") return e.from === nodeId;
+      if (direction === "incoming") return e.to === nodeId;
+      return e.from === nodeId || e.to === nodeId;
+    });
+  }
+
+  // Cycle-safe, deduplicating graph traversal for branch selection (default: outgoing relationships)
+  function collectBranchScope(rootId, direction = "outgoing") {
+    if (!isKnownNodeId(rootId)) {
+      return { rootId: null, direction, nodeIds: [], edgeIds: [], cycleEdges: [] };
+    }
+    const visited = new Set([rootId]);
+    const queue = [rootId];
+    const edgeSet = new Set();
+    const cycleEdges = [];
+
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      for (const e of DATA.edges) {
+        let nextId = null;
+        if ((direction === "outgoing" || direction === "both") && e.from === cur) {
+          nextId = e.to;
+        } else if ((direction === "incoming" || direction === "both") && e.to === cur) {
+          nextId = e.from;
+        }
+        if (!nextId || !isKnownNodeId(nextId)) continue;
+        edgeSet.add(e.id);
+        if (visited.has(nextId)) {
+          cycleEdges.push(e.id);
+          continue;
+        }
+        visited.add(nextId);
+        queue.push(nextId);
+      }
+    }
+    return {
+      rootId,
+      direction,
+      nodeIds: Array.from(visited),
+      edgeIds: Array.from(edgeSet),
+      cycleEdges: Array.from(new Set(cycleEdges)),
+    };
+  }
+
+  // Recomputes progressively revealed nodes/edges from anchorId via active expansions (cycle-safe & preserves shared descendants)
+  function recomputeExploreVisibility() {
+    exploreState.revealedNodes.clear();
+    exploreState.revealedEdges.clear();
+    if (!exploreState.active || !isKnownNodeId(exploreState.anchorId)) {
+      exploreState.active = false;
+      exploreState.anchorId = null;
+      exploreState.expandedKeys.clear();
+      return;
+    }
+    const visited = new Set([exploreState.anchorId]);
+    const queue = [exploreState.anchorId];
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      exploreState.revealedNodes.add(cur);
+      for (const dir of ["outgoing", "incoming"]) {
+        if (!exploreState.expandedKeys.has(`${cur}:${dir}`)) continue;
+        for (const e of getAdjacentEdges(cur, dir)) {
+          const nextId = dir === "outgoing" ? e.to : e.from;
+          if (!isKnownNodeId(nextId)) continue;
+          exploreState.revealedEdges.add(e.id);
+          exploreState.revealedNodes.add(nextId);
+          if (!visited.has(nextId)) {
+            visited.add(nextId);
+            queue.push(nextId);
+          }
+        }
+      }
+    }
+    // Prune orphaned expandedKeys that are no longer reachable from anchorId
+    for (const key of Array.from(exploreState.expandedKeys)) {
+      const nid = key.split(":")[0];
+      if (!exploreState.revealedNodes.has(nid)) {
+        exploreState.expandedKeys.delete(key);
+      }
+    }
+  }
+
+  function expandNodeInExplore(nodeId, direction = "outgoing") {
+    if (!isKnownNodeId(nodeId)) return;
+    if (!exploreState.active) {
+      exploreState.active = true;
+      exploreState.anchorId = nodeId;
+      exploreState.expandedKeys.clear();
+    } else if (!exploreState.revealedNodes.has(nodeId)) {
+      exploreState.anchorId = nodeId;
+    }
+    exploreState.expandedKeys.add(`${nodeId}:${direction}`);
+    recomputeExploreVisibility();
+    updateHighlights();
+    if (inspectorPanel === "node" && nodeById[selectedNodeId || nodeId]) {
+      renderNodeInspector(nodeById[selectedNodeId || nodeId], { force: true });
+    }
+  }
+
+  function collapseNodeInExplore(nodeId, direction = "outgoing") {
+    if (!isKnownNodeId(nodeId)) return;
+    exploreState.expandedKeys.delete(`${nodeId}:${direction}`);
+    recomputeExploreVisibility();
+    if (exploreState.expandedKeys.size === 0 && exploreState.anchorId === nodeId) {
+      exploreState.active = false;
+      exploreState.anchorId = null;
+    }
+    updateHighlights();
+    if (inspectorPanel === "node" && nodeById[selectedNodeId || nodeId]) {
+      renderNodeInspector(nodeById[selectedNodeId || nodeId], { force: true });
+    }
+  }
+
+  function resetExplore() {
+    exploreState.active = false;
+    exploreState.anchorId = null;
+    exploreState.expandedKeys.clear();
+    exploreState.revealedNodes.clear();
+    exploreState.revealedEdges.clear();
+    updateHighlights();
+    if (inspectorPanel === "node" && nodeById[selectedNodeId || activeCueFocusId]) {
+      renderNodeInspector(nodeById[selectedNodeId || activeCueFocusId], { force: true });
+    }
+  }
+
+  function updateHeaderButtons() {
+    const viewBtn = $("#viewModeBtn");
+    if (viewBtn) {
+      viewBtn.textContent = viewMode === "detailed" ? "Detailed View" : "Quick View";
+      viewBtn.classList.toggle("active-toggle", viewMode === "detailed");
+    }
+    const covBtn = $("#coverageBtn");
+    if (covBtn) {
+      const hasMeta = Boolean(DATA.reviewMeta);
+      covBtn.style.display = hasMeta ? "inline-flex" : "none";
+      if (hasMeta) {
+        const cov = DATA.reviewMeta.coverage;
+        covBtn.textContent = cov
+          ? `Coverage (${cov.visualized ?? DATA.nodes.length}/${cov.totalChanged ?? DATA.nodes.length})`
+          : "Review Overview";
+        covBtn.classList.toggle("active-toggle", inspectorPanel === "overview");
+      }
+    }
+    const scopeBtn = $("#scopeBtn");
+    if (scopeBtn) {
+      const count = scopeState.nodeIds.size;
+      scopeBtn.textContent = count > 0 ? `Scope (${count})` : "Scope";
+      scopeBtn.classList.toggle("active-toggle", inspectorPanel === "scope" || count > 0);
+    }
+  }
+
+  function setScopeToNode(nodeId) {
+    if (!isKnownNodeId(nodeId)) return;
+    scopeState.mode = "node";
+    scopeState.rootId = nodeId;
+    scopeState.direction = "outgoing";
+    scopeState.nodeIds = new Set([nodeId]);
+    scopeState.cycleEdges = [];
+    scopeState.lastHandoff = null;
+    updateHeaderButtons();
+    updateHighlights();
+  }
+
+  function setScopeToBranch(rootId, direction = "outgoing") {
+    const res = collectBranchScope(rootId, direction);
+    if (!res.nodeIds.length) return;
+    scopeState.mode = "branch";
+    scopeState.rootId = rootId;
+    scopeState.direction = direction;
+    scopeState.nodeIds = new Set(res.nodeIds);
+    scopeState.cycleEdges = res.cycleEdges;
+    scopeState.lastHandoff = null;
+    updateHeaderButtons();
+    updateHighlights();
+  }
+
+  function setScopeToAll() {
+    scopeState.mode = "all";
+    scopeState.rootId = null;
+    scopeState.direction = "outgoing";
+    scopeState.nodeIds = new Set(DATA.nodes.map(n => n.id));
+    scopeState.cycleEdges = [];
+    scopeState.lastHandoff = null;
+    updateHeaderButtons();
+    updateHighlights();
+  }
+
+  function toggleNodeInScope(nodeId) {
+    if (!isKnownNodeId(nodeId)) return;
+    if (scopeState.nodeIds.has(nodeId)) {
+      scopeState.nodeIds.delete(nodeId);
+    } else {
+      scopeState.nodeIds.add(nodeId);
+    }
+    scopeState.mode = scopeState.nodeIds.size === 0 ? "none" : "manual";
+    scopeState.lastHandoff = null;
+    updateHeaderButtons();
+    updateHighlights();
+    if (inspectorPanel === "scope") renderScopeInspector();
+    else if (inspectorPanel === "node" && nodeById[selectedNodeId || activeCueFocusId]) {
+      renderNodeInspector(nodeById[selectedNodeId || activeCueFocusId], { force: true });
+    }
+  }
+
+  function clearScope() {
+    scopeState.mode = "none";
+    scopeState.rootId = null;
+    scopeState.nodeIds.clear();
+    scopeState.cycleEdges = [];
+    scopeState.lastHandoff = null;
+    updateHeaderButtons();
+    updateHighlights();
+  }
+
+  function buildScopedMediaRequest(action = "audio-overview") {
+    const selectedIds = Array.from(scopeState.nodeIds).filter(isKnownNodeId);
+    const selectedSet = new Set(selectedIds);
+    const files = selectedIds.map(id => {
+      const n = nodeById[id];
+      return {
+        id: n.id,
+        label: n.label,
+        path: n.path,
+        layer: n.layer,
+        status: n.diff?.status || "context",
+        previousPath: n.diff?.previousPath || null,
+        added: typeof n.diff?.added === "number" ? n.diff.added : null,
+        deleted: typeof n.diff?.deleted === "number" ? n.diff.deleted : null,
+        impact: n.impact || null,
+        intent: n.intent || null,
+        role: n.role || "",
+      };
+    });
+    const relationships = DATA.edges
+      .filter(e => selectedSet.has(e.from) && selectedSet.has(e.to))
+      .map(e => ({
+        id: e.id,
+        from: e.from,
+        to: e.to,
+        directionLabel: e.directionLabel || e.label || "relates to",
+        detail: e.detail || "",
+        whatFlows: e.whatFlows || null,
+        whyItMatters: e.whyItMatters || null,
+        verified: e.uncertain ? false : (e.verified !== false),
+      }));
+
+    const request = {
+      schemaVersion: "visual-pr.media-request.v1",
+      action,
+      repo: DATA.repo || repoTitle,
+      title: repoTitle,
+      diffRange: DATA.diffRange || null,
+      provenance: DATA.reviewMeta?.provenance || null,
+      scope: {
+        mode: scopeState.mode,
+        rootNodeId: scopeState.rootId,
+        direction: scopeState.direction,
+        fileCount: files.length,
+        totalVisualizedNodes: DATA.nodes.length,
+        excludedNodeCount: Math.max(0, DATA.nodes.length - files.length),
+        nodeIds: selectedIds,
+        files,
+        relationships,
+      },
+      voiceProfile: {
+        tone: "calm, clear, deliberate slower conversational delivery",
+        pitch: "comfortable medium-to-low",
+        articulation: "strong technical pronunciation, intelligible, consistent volume; avoid shrill or high-pitched voices",
+        providerSelection: "discover-approved-local-or-free-first-ask-before-paid",
+      },
+      narrationRequirements: [
+        "Explain (1) intended outcome, (2) why this implementation method was chosen, (3) trade-offs and implications, and (4) alignment with engineering intent.",
+        "Preserve provenance labels (author-stated, supported-inference, or unknown); do not fabricate intent.",
+        "Include key filenames and evidence pointers rather than reciting code line-by-line.",
+        "Restrict coverage strictly to the selected scope files; exclude unrelated files.",
+      ],
+      execution: {
+        mode: window.VISUAL_PR_HOST_BRIDGE ? "authorized-host-bridge-available" : "manual-host-handoff",
+        note: "Static HTML cannot invoke the host agent or secret-bearing APIs directly. Hand this request to your host agent.",
+      },
+    };
+
+    const actionLabel = action === "video-walkthrough" ? "scoped video walkthrough (with optional narration)" : "scoped audio overview";
+    const fileLines = files.map(f => {
+      const stat = f.added !== null ? ` (${f.status}, +${f.added}/-${f.deleted})` : "";
+      const methodNote = f.intent?.chosenMethod ? ` — Method: ${f.intent.chosenMethod}` : "";
+      return `- ${f.path}${stat}${methodNote}`;
+    }).join("\n");
+
+    const prompt = [
+      `Generate a ${actionLabel} for ONLY this selected Visual PR scope (${files.length} of ${DATA.nodes.length} visualized files; exclude all unrelated files):`,
+      `Repository: ${request.repo}${request.diffRange ? ` | Diff: ${request.diffRange}` : ""}`,
+      `Scope mode: ${scopeState.mode}${scopeState.rootId ? ` (root: ${nodeById[scopeState.rootId]?.path || scopeState.rootId}, direction: ${scopeState.direction})` : ""}`,
+      "",
+      "Selected files:",
+      fileLines || "(none)",
+      "",
+      "Requirements:",
+      "1. Explain what changed, why it changed, why this implementation method was chosen, trade-offs, and alignment with engineering intent.",
+      "2. Keep provenance honest (author-stated / supported-inference / unknown) and cite filenames/evidence rather than reading code line-by-line.",
+      "3. Discover available local/approved TTS or video tools first without printing or reading secret values into context. Offer free options first and ask for explicit approval before any paid or third-party API call.",
+      "4. Voice profile: calm, clear, comfortable medium-to-low pitch, deliberate slower conversational delivery, good technical pronunciation (avoid shrill/high-pitched voices).",
+      action === "video-walkthrough"
+        ? "5. Render video using an approved local workflow (e.g., Remotion if installed, or render_video.mjs with external audio/timing manifest or --silent if requested) strictly for these selected nodes."
+        : "5. Produce scoped audio narration and a provider-independent audio/timing manifest for these selected nodes.",
+    ].join("\n");
+
+    return { action, request, prompt };
+  }
+
   function updateHighlights() {
     for (const { g } of Object.values(nodeEls)) {
-      g.classList.remove("selected", "walk-active", "neighbor-in", "neighbor-out", "dimmed");
+      g.classList.remove("selected", "walk-active", "neighbor-in", "neighbor-out", "dimmed", "scope-selected", "explore-dimmed", "explore-expanded");
     }
     for (const { g, path } of Object.values(edgeEls)) {
-      g.classList.remove("dimmed");
+      g.classList.remove("dimmed", "explore-dimmed");
       path.classList.remove("flow-walk", "flow-in", "flow-out", "selected-edge");
       path.setAttribute("marker-end", "url(#arr)");
+    }
+
+    // Always mark scope-selected nodes cleanly (unless in video-mode)
+    if (!document.body.classList.contains("video-mode") && scopeState.nodeIds.size > 0) {
+      for (const nid of scopeState.nodeIds) {
+        if (nodeEls[nid]) nodeEls[nid].g.classList.add("scope-selected");
+      }
     }
 
     if (selectedEdgeId && edgeEls[selectedEdgeId]) {
@@ -986,6 +1464,39 @@
       }
       path.classList.add("selected-edge");
       path.setAttribute("marker-end", "url(#arr-sel)");
+      return;
+    }
+
+    // Progressive mind-map-like exploration mode (when active & not in video mode)
+    if (exploreState.active && !document.body.classList.contains("video-mode")) {
+      for (const [id, { g }] of Object.entries(nodeEls)) {
+        if (id === selectedNodeId) {
+          g.classList.add("selected");
+        } else if (exploreState.revealedNodes.has(id)) {
+          g.classList.add("walk-active");
+        } else {
+          g.classList.add("explore-dimmed");
+        }
+        if (exploreState.expandedKeys.has(`${id}:outgoing`) || exploreState.expandedKeys.has(`${id}:incoming`)) {
+          g.classList.add("explore-expanded");
+        }
+      }
+      for (const [id, { g, path, e }] of Object.entries(edgeEls)) {
+        if (exploreState.revealedEdges.has(id)) {
+          if (selectedNodeId && e.from === selectedNodeId) {
+            path.classList.add("flow-out");
+            path.setAttribute("marker-end", "url(#arr-out)");
+          } else if (selectedNodeId && e.to === selectedNodeId) {
+            path.classList.add("flow-in");
+            path.setAttribute("marker-end", "url(#arr-in)");
+          } else {
+            path.classList.add("flow-walk");
+            path.setAttribute("marker-end", "url(#arr-walk)");
+          }
+        } else {
+          g.classList.add("explore-dimmed");
+        }
+      }
       return;
     }
 
@@ -1054,10 +1565,74 @@
     }).join("\n");
   }
 
+  function renderProvenanceBadge(prov) {
+    const p = String(prov || "unknown").toLowerCase();
+    if (p === "author-stated") return `<span class="vpr-badge prov-stated">Author-stated</span>`;
+    if (p === "supported-inference") return `<span class="vpr-badge prov-inferred">Supported inference</span>`;
+    return `<span class="vpr-badge prov-unknown">Intent unknown</span>`;
+  }
+
+  function renderAlignmentBadge(align) {
+    const a = String(align || "").toLowerCase();
+    if (!a) return "";
+    if (a === "aligned") return `<span class="vpr-badge align-aligned">Aligned</span>`;
+    if (a === "diverges") return `<span class="vpr-badge align-diverges">Diverges</span>`;
+    if (a === "needs-verification") return `<span class="vpr-badge align-verify">Needs verification</span>`;
+    return `<span class="vpr-badge prov-unknown">Alignment unknown</span>`;
+  }
+
+  function getEmbeddedFullDiff(n) {
+    if (!n) return null;
+    if (typeof n.fullDiff === "string" && n.fullDiff.length > 0) return n.fullDiff;
+    if (n.diff && typeof n.diff.fullPatch === "string" && n.diff.fullPatch.length > 0) return n.diff.fullPatch;
+    return null;
+  }
+
+  async function loadFullDiffForNode(n) {
+    const embedded = getEmbeddedFullDiff(n);
+    if (embedded !== null) return { patch: embedded, error: null };
+    const artifact = n.diff?.artifact;
+    if (!artifact || !isValidArtifactRelPath(artifact)) {
+      return { patch: null, error: "Invalid or unavailable diff artifact path." };
+    }
+    if (diffArtifactCache.has(artifact)) {
+      return { patch: diffArtifactCache.get(artifact), error: null };
+    }
+    try {
+      const resp = await fetch(artifact, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const payload = await resp.json();
+      if (!payload || typeof payload.patch !== "string") {
+        throw new Error("Malformed diff artifact JSON (expected string 'patch').");
+      }
+      diffArtifactCache.set(artifact, payload.patch);
+      return { patch: payload.patch, error: null };
+    } catch (err) {
+      const fileHint = location.protocol === "file:"
+        ? " Opening via file:// blocks external JSON fetch; serve this folder locally (e.g. 'python3 -m http.server') to load externalized large diffs."
+        : "";
+      return { patch: null, error: `Could not load ${artifact}: ${err.message}.${fileHint}` };
+    }
+  }
+
+  function renderStepDescription() {
+    const st = DATA.walkthrough[stepIdx];
+    if (!st) return;
+    const text = viewMode === "detailed" && st.detailedSummary ? st.detailedSummary : st.summary;
+    const intentHtml = viewMode === "detailed" && st.intent
+      ? `<div class="vpr-step-intent"><strong>Intent &amp; Method:</strong> ${fmt(st.intent)}</div>`
+      : "";
+    $("#stepDesc").innerHTML = fmt(text) + intentHtml;
+  }
+
   let currentInspectorNodeId = null;
-  function renderNodeInspector(n) {
-    if (!n || currentInspectorNodeId === n.id) return;
+  function renderNodeInspector(n, { force = false } = {}) {
+    if (!n) return;
+    if (!force && inspectorPanel === "node" && currentInspectorNodeId === n.id) return;
+    inspectorPanel = "node";
     currentInspectorNodeId = n.id;
+    updateHeaderButtons();
+
     const isGitHubRepo =
       DATA.repo &&
       /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(DATA.repo) &&
@@ -1080,28 +1655,625 @@
     const titleHtml = safeHref
       ? `<a href="${safeHref}" target="_blank" rel="noopener"${titleAttr}>${safePath} ↗</a>`
       : `<span${titleAttr}>${safePath}</span>`;
-    const diffMetaHtml = n.diff
-      ? `<div class="diff-meta">
-           <span class="diff-status-pill">${escHtml(n.diff.status || "modified")}</span>
-           <span class="diff-stat-add">+${Number(n.diff.added) || 0}</span>
-           <span class="diff-stat-del">-${Number(n.diff.deleted) || 0}</span>
+
+    const renameHtml = n.diff?.previousPath
+      ? `<div class="vpr-diff-count">Renamed from <code>${escHtml(n.diff.previousPath)}</code></div>`
+      : "";
+
+    const impactLevel = n.impact?.level ? String(n.impact.level).toLowerCase() : "";
+    const impactBadge = impactLevel
+      ? `<span class="vpr-badge impact-${impactLevel === "high" ? "high" : impactLevel === "medium" ? "medium" : "low"}">${escHtml(impactLevel)} impact</span>`
+      : "";
+    const diffMetaHtml = (n.diff || impactBadge)
+      ? `<div class="diff-meta" style="flex-wrap:wrap;">
+           ${n.diff ? `<span class="diff-status-pill">${escHtml(n.diff.status || "modified")}</span>` : ""}
+           ${n.diff && typeof n.diff.added === "number" ? `<span class="diff-stat-add">+${Number(n.diff.added) || 0}</span>` : ""}
+           ${n.diff && typeof n.diff.deleted === "number" ? `<span class="diff-stat-del">-${Number(n.diff.deleted) || 0}</span>` : ""}
+           ${impactBadge}
          </div>`
       : "";
+
+    const impactSignals = n.impact?.signals || n.diff?.impactSignals || [];
+    const signalsHtml = impactSignals.length
+      ? `<div class="vpr-chips">${impactSignals.map(sig => `<span class="vpr-chip">${escHtml(sig)}</span>`).join("")}</div>`
+      : "";
+
+    // Intent & Implementation Method block
+    let intentHtml = "";
+    if (n.intent && typeof n.intent === "object") {
+      const showDeep = viewMode === "detailed";
+      const extraDetails = [
+        n.intent.tradeoffs ? `<div class="vpr-kv"><strong class="k">Trade-offs &amp; Implications</strong><div>${fmt(n.intent.tradeoffs)}</div></div>` : "",
+        n.intent.alignmentNote ? `<div class="vpr-kv"><strong class="k">Alignment Check</strong><div>${fmt(n.intent.alignmentNote)}</div></div>` : "",
+        Array.isArray(n.intent.evidence) && n.intent.evidence.length
+          ? `<div class="vpr-kv"><strong class="k">Evidence Anchors</strong><div class="vpr-chips">${n.intent.evidence.map(ev => `<span class="vpr-chip">${escHtml(ev)}</span>`).join("")}</div></div>`
+          : "",
+      ].filter(Boolean).join("");
+      intentHtml = `
+        <div class="vpr-section" data-vpr-intent="1">
+          <div class="vpr-section-head">
+            <span>Intent &amp; Method</span>
+            <span style="display:inline-flex;gap:5px;flex-wrap:wrap;">
+              ${renderProvenanceBadge(n.intent.provenance)}
+              ${renderAlignmentBadge(n.intent.alignment)}
+            </span>
+          </div>
+          ${n.intent.outcome ? `<div class="vpr-kv"><strong class="k">Intended Outcome</strong><div>${fmt(n.intent.outcome)}</div></div>` : ""}
+          ${n.intent.chosenMethod ? `<div class="vpr-kv"><strong class="k">Why This Method</strong><div>${fmt(n.intent.chosenMethod)}</div></div>` : ""}
+          ${extraDetails ? (showDeep ? extraDetails : `<details><summary style="cursor:pointer;font-size:11.5px;color:var(--g-blue-light);">Trade-offs, alignment &amp; evidence</summary><div style="margin-top:6px;display:flex;flex-direction:column;gap:6px;">${extraDetails}</div></details>`) : ""}
+        </div>`;
+    }
+
+    // Graph expansion & Scope controls for this node
+    const outEdges = getAdjacentEdges(n.id, "outgoing");
+    const inEdges = getAdjacentEdges(n.id, "incoming");
+    const outExpanded = exploreState.active && exploreState.expandedKeys.has(`${n.id}:outgoing`);
+    const inExpanded = exploreState.active && exploreState.expandedKeys.has(`${n.id}:incoming`);
+    const branchPreview = collectBranchScope(n.id, "outgoing");
+    const inScope = scopeState.nodeIds.has(n.id);
+
+    const actionsHtml = `
+      <div class="vpr-section">
+        <div class="vpr-section-head"><span>Graph Explore &amp; Scope</span></div>
+        <div class="vpr-actions">
+          ${outEdges.length ? `<button id="vprExpandOutBtn">${outExpanded ? "Collapse Outgoing →" : `Expand Outgoing → (${outEdges.length})`}</button>` : ""}
+          ${inEdges.length ? `<button id="vprExpandInBtn">${inExpanded ? "Collapse Incoming ←" : `Expand Incoming ← (${inEdges.length})`}</button>` : ""}
+          ${exploreState.active ? `<button id="vprResetExploreBtn">Full Overview</button>` : ""}
+        </div>
+        <div class="vpr-actions">
+          <button id="vprToggleScopeBtn" class="${inScope ? "active-toggle" : ""}">${inScope ? "✓ In Scope (Remove)" : "+ Add to Scope"}</button>
+          <button id="vprSelectBranchBtn" title="Select this node and all reachable outgoing descendants (cycle-safe)">Select Branch → (${branchPreview.nodeIds.length})</button>
+          <button id="vprOpenScopeBtn">Open Scope Handoff</button>
+        </div>
+      </div>`;
+
+    // Deterministic full diff expansion state
+    const embeddedFull = getEmbeddedFullDiff(n);
+    const hasFullDiff = Boolean(embeddedFull || (n.diff?.artifact && isValidArtifactRelPath(n.diff.artifact)));
+    const diffState = expandedDiffs.get(n.id) || { expanded: false, limit: DIFF_PAGE_LINES };
+    let codeText = n.snippet || "";
+    let diffToolbarHtml = "";
+    let diffFooterHtml = "";
+    let isDiffRender = Boolean(n.diff);
+
+    if (hasFullDiff) {
+      const cachedFull = embeddedFull || (n.diff?.artifact ? diffArtifactCache.get(n.diff.artifact) : null);
+      const totalLines = cachedFull ? cachedFull.split("\n").length : (n.diff?.fullPatchLines || 0);
+      const hunks = n.diff?.hunkCount || (cachedFull ? cachedFull.split("\n").filter(l => l.startsWith("@@")).length : 0);
+      const statsLabel = totalLines ? `${totalLines} lines${hunks ? ` · ${hunks} hunk${hunks === 1 ? "" : "s"}` : ""}` : "full patch";
+
+      if (diffState.expanded && cachedFull !== null && cachedFull !== undefined) {
+        const allLines = cachedFull.split("\n");
+        const shownCount = Math.min(allLines.length, diffState.limit || DIFF_PAGE_LINES);
+        codeText = allLines.slice(0, shownCount).join("\n");
+        isDiffRender = true;
+        diffToolbarHtml = `
+          <div class="vpr-diff-toolbar">
+            <span class="vpr-diff-count">Full diff (${shownCount} of ${allLines.length} lines · deterministic, offline)</span>
+            <button id="vprToggleFullDiffBtn">Collapse to Preview</button>
+          </div>`;
+        if (shownCount < allLines.length) {
+          diffFooterHtml = `
+            <div class="vpr-actions">
+              <button id="vprMoreDiffBtn">Load next ${Math.min(DIFF_PAGE_LINES, allLines.length - shownCount)} lines</button>
+              <button id="vprAllDiffBtn">Show all ${allLines.length} lines</button>
+            </div>`;
+        }
+      } else {
+        diffToolbarHtml = `
+          <div class="vpr-diff-toolbar">
+            <span class="vpr-diff-count">Compact preview${totalLines ? ` (${statsLabel} total)` : ""}</span>
+            <button id="vprToggleFullDiffBtn" class="primary">${diffState.loading ? "Loading full diff…" : `Expand Full Diff (${statsLabel})`}</button>
+          </div>`;
+        if (diffState.error) {
+          diffFooterHtml = `<div class="vpr-warn">${escHtml(diffState.error)}</div>`;
+        }
+      }
+    }
+
+    // Prepared Relationships section (expandable without AI calls)
+    const connectedEdges = [...outEdges.map(e => ({ e, dir: "outgoing" })), ...inEdges.map(e => ({ e, dir: "incoming" }))];
+    let relsHtml = "";
+    if (connectedEdges.length) {
+      const itemsHtml = connectedEdges.map(({ e, dir }, idx) => {
+        const otherId = dir === "outgoing" ? e.to : e.from;
+        const other = nodeById[otherId];
+        const dirText = dir === "outgoing" ? `Outgoing → ${other ? other.label : otherId}` : `Incoming ← ${other ? other.label : otherId}`;
+        const uncertain = Boolean(e.uncertain || e.verified === false);
+        const defaultOpen = viewMode === "detailed";
+        return `
+          <div class="vpr-rel-item">
+            <div class="vpr-rel-head">
+              <span class="vpr-rel-dir ${dir === "outgoing" ? "out" : ""}">${escHtml(dirText)}</span>
+              <span style="display:inline-flex;gap:4px;align-items:center;">
+                ${uncertain ? `<span class="vpr-badge uncertain">Uncertain</span>` : ""}
+                <button class="vpr-rel-toggle" data-rel-idx="${idx}" style="padding:2px 6px;font-size:10.5px;">${defaultOpen ? "Hide" : "Details"}</button>
+                <button class="vpr-rel-jump" data-jump-node="${escHtml(otherId)}" style="padding:2px 6px;font-size:10.5px;">Inspect</button>
+              </span>
+            </div>
+            <div style="font-size:11.5px;color:var(--ink-3);">${escHtml(e.directionLabel || e.label || "relates to")}</div>
+            <div class="vpr-rel-body ${defaultOpen ? "" : "collapsed"}" data-rel-body="${idx}">
+              ${e.detail ? `<div>${fmt(e.detail)}</div>` : ""}
+              ${e.whatFlows ? `<div style="margin-top:4px;"><strong>Flows:</strong> ${fmt(e.whatFlows)}</div>` : ""}
+              ${e.whyItMatters ? `<div style="margin-top:4px;"><strong>Why it matters:</strong> ${fmt(e.whyItMatters)}</div>` : ""}
+              ${e.evidence?.quote ? `<div style="margin-top:4px;font-family:var(--mono);font-size:11px;color:var(--ink-3);">Evidence (${escHtml(e.evidence.sourceFile || "")}${e.evidence.line ? `:${Number(e.evidence.line)}` : ""}): <code>${escHtml(e.evidence.quote)}</code></div>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+      relsHtml = `
+        <div class="vpr-section" data-vpr-relationships="1">
+          <div class="vpr-section-head"><span>Relationships (${connectedEdges.length})</span></div>
+          ${itemsHtml}
+        </div>`;
+    }
+
     $("#inspector").innerHTML = `
       <div class="insp-title">${titleHtml}</div>
+      ${renameHtml}
       ${diffMetaHtml}
+      ${signalsHtml}
+      ${intentHtml}
       <div class="insp-desc">${fmt(n.role)}</div>
-      <pre class="code-box">${formatCodeOrDiff(n.snippet || "", Boolean(n.diff))}</pre>
+      ${diffToolbarHtml}
+      <pre class="code-box">${formatCodeOrDiff(codeText, isDiffRender)}</pre>
+      ${diffFooterHtml}
+      ${actionsHtml}
+      ${relsHtml}
     `;
+
+    // Wire interactive buttons in node inspector
+    const toggleDiffBtn = $("#vprToggleFullDiffBtn");
+    if (toggleDiffBtn) {
+      toggleDiffBtn.onclick = async () => {
+        const cur = expandedDiffs.get(n.id) || { expanded: false, limit: DIFF_PAGE_LINES };
+        if (cur.expanded) {
+          expandedDiffs.set(n.id, { expanded: false, limit: DIFF_PAGE_LINES });
+          renderNodeInspector(n, { force: true });
+          return;
+        }
+        expandedDiffs.set(n.id, { expanded: false, limit: DIFF_PAGE_LINES, loading: true });
+        renderNodeInspector(n, { force: true });
+        const { patch, error } = await loadFullDiffForNode(n);
+        if (error || patch === null) {
+          expandedDiffs.set(n.id, { expanded: false, limit: DIFF_PAGE_LINES, error: error || "Full diff unavailable." });
+        } else {
+          expandedDiffs.set(n.id, { expanded: true, limit: DIFF_PAGE_LINES });
+        }
+        renderNodeInspector(n, { force: true });
+      };
+    }
+    const moreDiffBtn = $("#vprMoreDiffBtn");
+    if (moreDiffBtn) {
+      moreDiffBtn.onclick = () => {
+        const cur = expandedDiffs.get(n.id) || { expanded: true, limit: DIFF_PAGE_LINES };
+        expandedDiffs.set(n.id, { expanded: true, limit: (cur.limit || DIFF_PAGE_LINES) + DIFF_PAGE_LINES });
+        renderNodeInspector(n, { force: true });
+      };
+    }
+    const allDiffBtn = $("#vprAllDiffBtn");
+    if (allDiffBtn) {
+      allDiffBtn.onclick = () => {
+        expandedDiffs.set(n.id, { expanded: true, limit: 1000000 });
+        renderNodeInspector(n, { force: true });
+      };
+    }
+    const expOutBtn = $("#vprExpandOutBtn");
+    if (expOutBtn) {
+      expOutBtn.onclick = () => {
+        if (outExpanded) collapseNodeInExplore(n.id, "outgoing");
+        else expandNodeInExplore(n.id, "outgoing");
+      };
+    }
+    const expInBtn = $("#vprExpandInBtn");
+    if (expInBtn) {
+      expInBtn.onclick = () => {
+        if (inExpanded) collapseNodeInExplore(n.id, "incoming");
+        else expandNodeInExplore(n.id, "incoming");
+      };
+    }
+    const resetExpBtn = $("#vprResetExploreBtn");
+    if (resetExpBtn) resetExpBtn.onclick = resetExplore;
+
+    const toggleScopeBtn = $("#vprToggleScopeBtn");
+    if (toggleScopeBtn) toggleScopeBtn.onclick = () => toggleNodeInScope(n.id);
+
+    const selBranchBtn = $("#vprSelectBranchBtn");
+    if (selBranchBtn) {
+      selBranchBtn.onclick = () => {
+        setScopeToBranch(n.id, "outgoing");
+        renderScopeInspector();
+      };
+    }
+    const openScopeBtn = $("#vprOpenScopeBtn");
+    if (openScopeBtn) {
+      openScopeBtn.onclick = () => {
+        if (scopeState.nodeIds.size === 0) setScopeToNode(n.id);
+        renderScopeInspector();
+      };
+    }
+    $$(".vpr-rel-toggle").forEach(btn => {
+      btn.onclick = () => {
+        const idx = btn.getAttribute("data-rel-idx");
+        const body = document.querySelector(`[data-rel-body="${idx}"]`);
+        if (!body) return;
+        const collapsed = body.classList.toggle("collapsed");
+        btn.textContent = collapsed ? "Details" : "Hide";
+      };
+    });
+    $$(".vpr-rel-jump").forEach(btn => {
+      btn.onclick = () => {
+        const targetId = btn.getAttribute("data-jump-node");
+        if (isKnownNodeId(targetId)) selectNode(targetId);
+      };
+    });
   }
 
   function renderEdgeInspector(e) {
+    inspectorPanel = "edge";
     currentInspectorNodeId = null;
+    updateHeaderButtons();
     const src = nodeById[e.from], dst = nodeById[e.to];
+    const uncertain = Boolean(e.uncertain || e.verified === false);
+    const verifiedBadge = uncertain
+      ? `<span class="vpr-badge uncertain">Uncertain relationship</span>`
+      : `<span class="vpr-badge prov-stated">Evidence-backed</span>`;
     $("#inspector").innerHTML = `
       <div class="insp-title">${escHtml(src.label)} → ${escHtml(dst.label)}</div>
+      <div class="diff-meta" style="flex-wrap:wrap;">
+        <span class="diff-status-pill">Outgoing: ${escHtml(e.directionLabel || e.label || "relates to")}</span>
+        ${verifiedBadge}
+      </div>
       <div class="insp-desc">${fmt(e.detail)}</div>
+      ${e.whatFlows ? `<div class="vpr-section"><div class="vpr-section-head"><span>What Flows</span></div><div class="vpr-kv">${fmt(e.whatFlows)}</div></div>` : ""}
+      ${e.whyItMatters ? `<div class="vpr-section"><div class="vpr-section-head"><span>Why It Matters</span></div><div class="vpr-kv">${fmt(e.whyItMatters)}</div></div>` : ""}
+      ${e.evidence ? `<div class="vpr-section"><div class="vpr-section-head"><span>Evidence Anchor</span></div><div class="vpr-kv">${e.evidence.sourceFile ? `<code>${escHtml(e.evidence.sourceFile)}${e.evidence.line ? `:${Number(e.evidence.line)}` : ""}</code>` : ""}${e.evidence.quote ? `<pre class="code-box">${escHtml(e.evidence.quote)}</pre>` : ""}${e.evidence.note ? `<div>${fmt(e.evidence.note)}</div>` : ""}</div></div>` : ""}
+      <div class="vpr-actions">
+        <button id="vprEdgeSrcBtn">Inspect ${escHtml(src.label)}</button>
+        <button id="vprEdgeDstBtn">Inspect ${escHtml(dst.label)}</button>
+      </div>
     `;
+    const srcBtn = $("#vprEdgeSrcBtn");
+    if (srcBtn) srcBtn.onclick = () => selectNode(src.id);
+    const dstBtn = $("#vprEdgeDstBtn");
+    if (dstBtn) dstBtn.onclick = () => selectNode(dst.id);
+  }
+
+  function renderOverviewInspector() {
+    inspectorPanel = "overview";
+    currentInspectorNodeId = null;
+    document.body.classList.add("mobile-inspector-open");
+    updateHeaderButtons();
+
+    const rm = DATA.reviewMeta || {};
+    const prov = rm.provenance;
+    const intent = rm.intent;
+    const cov = rm.coverage;
+    const findings = Array.isArray(rm.findings) ? rm.findings : [];
+    const tradeoffs = Array.isArray(rm.tradeoffs) ? rm.tradeoffs : [];
+    const inv = Array.isArray(cov?.inventory) ? cov.inventory : [];
+    const nodeByPath = Object.fromEntries(DATA.nodes.map(n => [n.path, n]));
+
+    const provHtml = prov
+      ? `<div class="vpr-section">
+           <div class="vpr-section-head"><span>Revision Provenance</span><span class="vpr-badge cat-pill">${escHtml(prov.comparisonMode || "diff")}</span></div>
+           <div class="vpr-kv">
+             <div><strong>Range:</strong> <code>${escHtml(prov.requestedRange || DATA.diffRange || "")}</code></div>
+             ${prov.baseSha ? `<div><strong>Base SHA:</strong> <code>${escHtml(String(prov.baseSha).slice(0, 12))}</code>${prov.mergeBaseSha ? " (merge-base)" : ""}</div>` : ""}
+             ${prov.headSha ? `<div><strong>Head SHA:</strong> <code>${escHtml(String(prov.headSha).slice(0, 12))}</code></div>` : ""}
+             <div><strong>Source:</strong> ${prov.includesWorkingTree ? "Deliberate working-tree comparison" : "Exact Git objects (isolated from working tree)"}${prov.dirtyWorkingTree && !prov.includesWorkingTree ? " · dirty working tree ignored" : ""}</div>
+           </div>
+         </div>`
+      : "";
+
+    const intentHtml = intent
+      ? `<div class="vpr-section">
+           <div class="vpr-section-head">
+             <span>Review Intent &amp; Alignment</span>
+             <span style="display:inline-flex;gap:5px;flex-wrap:wrap;">
+               ${renderProvenanceBadge(intent.provenance)}
+               ${renderAlignmentBadge(intent.alignment)}
+             </span>
+           </div>
+           ${intent.objective ? `<div class="vpr-kv"><strong class="k">Intended Objective</strong><div>${fmt(intent.objective)}</div></div>` : ""}
+           ${intent.summary ? `<div class="vpr-kv"><strong class="k">Implementation Assessment</strong><div>${fmt(intent.summary)}</div></div>` : ""}
+           ${intent.alignmentNote ? `<div class="vpr-kv"><strong class="k">Alignment Note</strong><div>${fmt(intent.alignmentNote)}</div></div>` : ""}
+           ${tradeoffs.length ? `<div class="vpr-kv"><strong class="k">Key Trade-offs</strong><ul style="padding-left:16px;margin:2px 0;">${tradeoffs.map(t => `<li>${fmt(t)}</li>`).join("")}</ul></div>` : ""}
+         </div>`
+      : "";
+
+    const findingsHtml = findings.length
+      ? `<div class="vpr-section">
+           <div class="vpr-section-head"><span>Review Findings (${findings.length})</span></div>
+           ${findings.map(f => `
+             <div class="vpr-inv-row">
+               <div class="vpr-inv-top">
+                 <strong style="color:var(--ink);">${escHtml(f.title || "Finding")}</strong>
+                 <span style="display:inline-flex;gap:4px;">
+                   ${f.severity ? `<span class="vpr-badge impact-${f.severity === "high" ? "high" : f.severity === "medium" ? "medium" : "low"}">${escHtml(f.severity)}</span>` : ""}
+                   <span class="vpr-badge ${f.verified ? "prov-stated" : "uncertain"}">${f.verified ? "Evidence-backed" : "Unverified"}</span>
+                 </span>
+               </div>
+               <div>${fmt(f.detail || "")}</div>
+               ${f.evidence ? `<div style="font:11px var(--mono);color:var(--ink-3);">Evidence: ${escHtml(f.evidence)}</div>` : ""}
+             </div>`).join("")}
+         </div>`
+      : "";
+
+    let covHtml = "";
+    if (cov) {
+      const total = cov.totalChanged ?? inv.length;
+      const visualized = cov.visualized ?? DATA.nodes.length;
+      const examined = cov.examined ?? visualized;
+      const skipped = cov.skipped ?? Math.max(0, total - examined - (cov.unsupported || 0));
+      const unsupported = cov.unsupported ?? 0;
+      const partial = visualized < total || examined < total || unsupported > 0;
+      const filteredInv = inv.filter(item => {
+        if (inventoryFilter === "all") return true;
+        if (inventoryFilter === "visualized") return Boolean(item.visualized || nodeByPath[item.path]);
+        return item.disposition === inventoryFilter;
+      });
+      const previewItem = inventoryPreviewPath ? inv.find(i => i.path === inventoryPreviewPath) : null;
+      const previewDiff = previewItem && (previewItem.fullPatch || previewItem.patchPreview);
+
+      covHtml = `
+        <div class="vpr-section" data-vpr-coverage="1">
+          <div class="vpr-section-head"><span>Changed-File Coverage</span></div>
+          <div class="vpr-chips">
+            <span class="vpr-chip">Changed: ${Number(total)}</span>
+            <span class="vpr-chip">Collected: ${Number(cov.collected ?? total)}</span>
+            <span class="vpr-chip">Examined: ${Number(examined)}</span>
+            <span class="vpr-chip">Visualized: ${Number(visualized)}</span>
+            <span class="vpr-chip">Skipped: ${Number(skipped)}</span>
+            <span class="vpr-chip">Unsupported: ${Number(unsupported)}</span>
+          </div>
+          ${partial ? `<div class="vpr-warn">Curated graph shows ${Number(visualized)} of ${Number(total)} changed files. Skipped and unsupported files are explicitly tracked below and were not silently omitted.</div>` : ""}
+          <div class="vpr-actions">
+            ${["all", "visualized", "examined", "skipped", "unsupported"].map(f =>
+              `<button class="vpr-inv-filter ${inventoryFilter === f ? "active-toggle" : ""}" data-filter="${f}">${f[0].toUpperCase() + f.slice(1)}</button>`
+            ).join("")}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${filteredInv.map(item => {
+              const graphNode = nodeByPath[item.path];
+              const isVis = Boolean(item.visualized || graphNode);
+              const statStr = item.isBinary
+                ? `<span class="vpr-badge uncertain">Binary</span>`
+                : `<span class="diff-stat-add">+${Number(item.added) || 0}</span> <span class="diff-stat-del">-${Number(item.deleted) || 0}</span>`;
+              const hasRawDiff = Boolean(item.fullPatch || item.patchPreview);
+              return `
+                <div class="vpr-inv-row">
+                  <div class="vpr-inv-top">
+                    <span class="vpr-inv-path">${escHtml(item.path)}</span>
+                    <span style="font:600 10.5px var(--mono);">${statStr}</span>
+                  </div>
+                  ${item.previousPath ? `<div class="vpr-diff-count">Renamed from <code>${escHtml(item.previousPath)}</code></div>` : ""}
+                  <div class="vpr-chips">
+                    <span class="vpr-badge cat-pill">${escHtml(item.category || "source")}</span>
+                    <span class="vpr-badge prov-unknown">${escHtml(item.status || "modified")}</span>
+                    <span class="vpr-badge ${isVis ? "prov-stated" : item.disposition === "unsupported" ? "uncertain" : "prov-inferred"}">${isVis ? "visualized" : escHtml(item.disposition || "collected")}</span>
+                  </div>
+                  ${item.reason ? `<div class="vpr-diff-count">${escHtml(item.reason)}</div>` : ""}
+                  <div class="vpr-actions">
+                    ${graphNode ? `<button class="vpr-inv-focus" data-node-id="${escHtml(graphNode.id)}">Focus Node</button>` : ""}
+                    ${!graphNode && hasRawDiff ? `<button class="vpr-inv-diff" data-inv-path="${escHtml(item.path)}">${inventoryPreviewPath === item.path ? "Hide Diff" : "View Full Diff"}</button>` : ""}
+                  </div>
+                  ${inventoryPreviewPath === item.path && previewDiff ? `<pre class="code-box" style="max-height:260px;overflow-y:auto;">${formatCodeOrDiff(previewDiff, true)}</pre>` : ""}
+                </div>`;
+            }).join("") || `<div class="vpr-diff-count">No files match this filter.</div>`}
+          </div>
+        </div>`;
+    }
+
+    $("#inspector").innerHTML = `
+      <div class="insp-title">Review Overview &amp; Coverage</div>
+      ${provHtml}
+      ${intentHtml}
+      ${findingsHtml}
+      ${covHtml}
+    `;
+
+    $$(".vpr-inv-filter").forEach(btn => {
+      btn.onclick = () => {
+        inventoryFilter = btn.getAttribute("data-filter") || "all";
+        renderOverviewInspector();
+      };
+    });
+    $$(".vpr-inv-focus").forEach(btn => {
+      btn.onclick = () => {
+        const nid = btn.getAttribute("data-node-id");
+        if (isKnownNodeId(nid)) selectNode(nid);
+      };
+    });
+    $$(".vpr-inv-diff").forEach(btn => {
+      btn.onclick = () => {
+        const p = btn.getAttribute("data-inv-path");
+        inventoryPreviewPath = inventoryPreviewPath === p ? null : p;
+        renderOverviewInspector();
+      };
+    });
+  }
+
+  function renderScopeInspector() {
+    inspectorPanel = "scope";
+    currentInspectorNodeId = null;
+    document.body.classList.add("mobile-inspector-open");
+    updateHeaderButtons();
+
+    const anchorNodeId = selectedNodeId || scopeState.rootId || activeCueFocusId || DATA.nodes[0]?.id;
+    const anchorNode = nodeById[anchorNodeId];
+    const selectedIds = Array.from(scopeState.nodeIds).filter(isKnownNodeId);
+    const unselectedNodes = DATA.nodes.filter(n => !scopeState.nodeIds.has(n.id));
+    const dirLabel = scopeState.direction === "outgoing"
+      ? "Outgoing relationships (root → downstream)"
+      : scopeState.direction === "incoming"
+        ? "Incoming relationships (upstream → root)"
+        : "Both incoming & outgoing relationships";
+
+    const handoff = scopeState.lastHandoff;
+    const hasBridge = Boolean(window.VISUAL_PR_HOST_BRIDGE && typeof window.VISUAL_PR_HOST_BRIDGE.submitMediaRequest === "function");
+
+    $("#inspector").innerHTML = `
+      <div class="insp-title">Scoped Walkthrough &amp; Media Handoff</div>
+      <div class="vpr-section">
+        <div class="vpr-section-head"><span>1. Choose Scope</span></div>
+        <div class="vpr-diff-count">Target anchor: <code>${escHtml(anchorNode?.label || "none")}</code> · Shift+Click any graph node to toggle manually.</div>
+        <div class="vpr-actions">
+          ${anchorNode ? `<button id="vprScopeNodeBtn">Just This Node</button>` : ""}
+          ${anchorNode ? `<button id="vprScopeOutBranchBtn">Outgoing Branch →</button>` : ""}
+          ${anchorNode ? `<button id="vprScopeInBranchBtn">Incoming Branch ←</button>` : ""}
+          <button id="vprScopeAllBtn">Entire Walkthrough (${DATA.nodes.length})</button>
+          <button id="vprScopeClearBtn">Clear</button>
+        </div>
+        ${scopeState.mode === "branch" ? `<div class="vpr-note">Traversal: ${escHtml(dirLabel)}. Shared descendants deduplicated; cycles stopped safely${scopeState.cycleEdges.length ? ` (${scopeState.cycleEdges.length} cycle edge${scopeState.cycleEdges.length === 1 ? "" : "s"} detected)` : ""}.</div>` : ""}
+      </div>
+
+      <div class="vpr-section" data-vpr-scope-preview="1">
+        <div class="vpr-section-head">
+          <span>2. Selection Preview</span>
+          <span class="vpr-badge cat-pill">${selectedIds.length} of ${DATA.nodes.length} files</span>
+        </div>
+        <div class="vpr-diff-count">Mode: <strong>${escHtml(scopeState.mode)}</strong> · Excluded unrelated files: <strong>${Math.max(0, DATA.nodes.length - selectedIds.length)}</strong></div>
+        <div class="vpr-scope-list">
+          ${selectedIds.map(id => {
+            const n = nodeById[id];
+            return `
+              <div class="vpr-scope-item">
+                <span>${escHtml(n.path)}</span>
+                <button class="vpr-scope-rm" data-node-id="${escHtml(id)}" title="Remove from scope" style="padding:2px 6px;font-size:10.5px;">×</button>
+              </div>`;
+          }).join("") || `<div class="vpr-diff-count">No files selected yet. Select a node, branch, or add files below.</div>`}
+        </div>
+        ${unselectedNodes.length ? `
+          <details>
+            <summary style="cursor:pointer;font-size:11.5px;color:var(--g-blue-light);">+ Add specific files manually (${unselectedNodes.length} available)</summary>
+            <div class="vpr-scope-list" style="margin-top:6px;">
+              ${unselectedNodes.map(n => `
+                <div class="vpr-scope-item">
+                  <span>${escHtml(n.path)}</span>
+                  <button class="vpr-scope-add" data-node-id="${escHtml(n.id)}" style="padding:2px 6px;font-size:10.5px;">+ Add</button>
+                </div>`).join("")}
+            </div>
+          </details>` : ""}
+      </div>
+
+      <div class="vpr-section">
+        <div class="vpr-section-head"><span>3. Prepare Scoped Media Request</span></div>
+        <div class="vpr-note">Manual host handoff: this offline page does not call paid APIs or read secrets directly. Prepare a scoped request for your host agent below.</div>
+        <div class="vpr-actions">
+          <button id="vprPrepAudioBtn" class="primary" ${selectedIds.length === 0 ? "disabled" : ""}>Prepare Audio Request (Host Handoff)</button>
+          <button id="vprPrepVideoBtn" class="primary" ${selectedIds.length === 0 ? "disabled" : ""}>Prepare Video Request (Host Handoff)</button>
+        </div>
+        ${handoff ? `
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;" data-vpr-handoff-ready="1">
+            <div class="vpr-diff-count">Prepared: <strong>${escHtml(handoff.action)}</strong> (${handoff.request.scope.fileCount} files)</div>
+            <div class="vpr-actions">
+              <button id="vprCopyPromptBtn">Copy Host Instruction</button>
+              <button id="vprCopyJsonBtn">Copy Request JSON</button>
+              <button id="vprDownloadJsonBtn">Download JSON</button>
+              ${hasBridge ? `<button id="vprBridgeSendBtn" class="primary">Send via Host Bridge</button>` : ""}
+            </div>
+            <div id="vprHandoffStatus" class="vpr-diff-count"></div>
+            <pre class="vpr-handoff-pre" id="vprHandoffPrompt">${escHtml(handoff.prompt)}</pre>
+            <details>
+              <summary style="cursor:pointer;font-size:11.5px;color:var(--g-blue-light);">Inspect structured JSON payload</summary>
+              <pre class="vpr-handoff-pre" id="vprHandoffJson" style="margin-top:6px;">${escHtml(JSON.stringify(handoff.request, null, 2))}</pre>
+            </details>
+          </div>` : ""}
+      </div>
+    `;
+
+    const bind = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+    bind("#vprScopeNodeBtn", () => { setScopeToNode(anchorNodeId); renderScopeInspector(); });
+    bind("#vprScopeOutBranchBtn", () => { setScopeToBranch(anchorNodeId, "outgoing"); renderScopeInspector(); });
+    bind("#vprScopeInBranchBtn", () => { setScopeToBranch(anchorNodeId, "incoming"); renderScopeInspector(); });
+    bind("#vprScopeAllBtn", () => { setScopeToAll(); renderScopeInspector(); });
+    bind("#vprScopeClearBtn", () => { clearScope(); renderScopeInspector(); });
+    $$(".vpr-scope-rm").forEach(b => { b.onclick = () => toggleNodeInScope(b.getAttribute("data-node-id")); });
+    $$(".vpr-scope-add").forEach(b => { b.onclick = () => toggleNodeInScope(b.getAttribute("data-node-id")); });
+
+    bind("#vprPrepAudioBtn", () => {
+      scopeState.lastHandoff = buildScopedMediaRequest("audio-overview");
+      renderScopeInspector();
+    });
+    bind("#vprPrepVideoBtn", () => {
+      scopeState.lastHandoff = buildScopedMediaRequest("video-walkthrough");
+      renderScopeInspector();
+    });
+    bind("#vprCopyPromptBtn", async () => {
+      try {
+        await navigator.clipboard.writeText(scopeState.lastHandoff.prompt);
+        const s = $("#vprHandoffStatus"); if (s) s.textContent = "Copied host-agent instruction to clipboard.";
+      } catch {
+        const s = $("#vprHandoffStatus"); if (s) s.textContent = "Select and copy the instruction text below.";
+      }
+    });
+    bind("#vprCopyJsonBtn", async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(scopeState.lastHandoff.request, null, 2));
+        const s = $("#vprHandoffStatus"); if (s) s.textContent = "Copied scoped request JSON to clipboard.";
+      } catch {
+        const s = $("#vprHandoffStatus"); if (s) s.textContent = "Expand and copy the JSON payload below.";
+      }
+    });
+    bind("#vprDownloadJsonBtn", () => {
+      const blob = new Blob([JSON.stringify(scopeState.lastHandoff.request, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `visual-pr-${scopeState.lastHandoff.action}-request.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const s = $("#vprHandoffStatus"); if (s) s.textContent = "Downloaded scoped request JSON.";
+    });
+    bind("#vprBridgeSendBtn", async () => {
+      if (!hasBridge) return;
+      const s = $("#vprHandoffStatus");
+      if (s) s.textContent = "Submitting scoped request to authorized host bridge…";
+      try {
+        await window.VISUAL_PR_HOST_BRIDGE.submitMediaRequest(scopeState.lastHandoff.request, scopeState.lastHandoff.prompt);
+        if (s) s.textContent = "Submitted scoped request to host bridge.";
+      } catch (err) {
+        if (s) s.textContent = `Host bridge declined or failed: ${err.message || err}`;
+      }
+    });
+  }
+
+  const viewModeBtn = $("#viewModeBtn");
+  if (viewModeBtn) {
+    viewModeBtn.onclick = () => {
+      viewMode = viewMode === "quick" ? "detailed" : "quick";
+      updateHeaderButtons();
+      renderStepDescription();
+      if (inspectorPanel === "node" && nodeById[selectedNodeId || activeCueFocusId]) {
+        renderNodeInspector(nodeById[selectedNodeId || activeCueFocusId], { force: true });
+      } else if (inspectorPanel === "overview") {
+        renderOverviewInspector();
+      }
+    };
+  }
+  const coverageBtn = $("#coverageBtn");
+  if (coverageBtn) {
+    coverageBtn.onclick = () => {
+      pausePlayback();
+      if (inspectorPanel === "overview") {
+        renderNodeInspector(nodeById[selectedNodeId || activeCueFocusId], { force: true });
+      } else {
+        renderOverviewInspector();
+      }
+    };
+  }
+  const scopeBtn = $("#scopeBtn");
+  if (scopeBtn) {
+    scopeBtn.onclick = () => {
+      pausePlayback();
+      if (inspectorPanel === "scope") {
+        renderNodeInspector(nodeById[selectedNodeId || activeCueFocusId], { force: true });
+      } else {
+        renderScopeInspector();
+      }
+    };
   }
 
   function selectNode(id) {
@@ -1110,7 +2282,7 @@
     selectedNodeId = id;
     document.body.classList.add("mobile-inspector-open");
     updateHighlights();
-    renderNodeInspector(nodeById[id]);
+    renderNodeInspector(nodeById[id], { force: true });
   }
 
   function selectEdge(id) {
@@ -1148,7 +2320,7 @@
 
     $("#stepNum").textContent = `STEP ${stepIdx + 1} / ${total}`;
     $("#stepTitle").innerHTML = fmt(st.title);
-    $("#stepDesc").innerHTML = fmt(st.summary);
+    renderStepDescription();
     $("#nextBtn").disabled = stepIdx === total - 1;
 
     const targetPct = stepAnchorPct(stepIdx);
@@ -1156,7 +2328,7 @@
     else setTimelinePct(targetPct);
 
     updateHighlights();
-    renderNodeInspector(nodeById[activeCueFocusId]);
+    renderNodeInspector(nodeById[activeCueFocusId], { force: inspectorPanel !== "node" });
 
     const cam = computeStepCamera(st.activeNodes, st.focusNode, stepIdx);
     if (animate) animateViewBox(cam, 700);
@@ -1560,9 +2732,10 @@
     } else if (e.key === "Escape") {
       selectedNodeId = null;
       selectedEdgeId = null;
+      if (exploreState.active) resetExplore();
       document.body.classList.remove("mobile-inspector-open");
       updateHighlights();
-      renderNodeInspector(nodeById[activeCueFocusId]);
+      renderNodeInspector(nodeById[activeCueFocusId], { force: true });
     }
   });
 
@@ -1620,8 +2793,43 @@
     }
   };
 
+  window.__VISUAL_PR_API__ = {
+    collectBranchScope,
+    expandNodeInExplore,
+    collapseNodeInExplore,
+    resetExplore,
+    setScopeToNode,
+    setScopeToBranch,
+    setScopeToAll,
+    toggleNodeInScope,
+    clearScope,
+    buildScopedMediaRequest,
+    getState: () => ({
+      viewMode,
+      inspectorPanel,
+      stepIdx,
+      selectedNodeId,
+      selectedEdgeId,
+      explore: {
+        active: exploreState.active,
+        anchorId: exploreState.anchorId,
+        expandedKeys: Array.from(exploreState.expandedKeys),
+        revealedNodes: Array.from(exploreState.revealedNodes),
+        revealedEdges: Array.from(exploreState.revealedEdges),
+      },
+      scope: {
+        mode: scopeState.mode,
+        rootId: scopeState.rootId,
+        direction: scopeState.direction,
+        nodeIds: Array.from(scopeState.nodeIds),
+        cycleEdges: [...scopeState.cycleEdges],
+      },
+    }),
+  };
+
   buildGraph();
   buildTimelineMarks();
+  updateHeaderButtons();
   applyStep(0, { animate: false });
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {

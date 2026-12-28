@@ -1013,3 +1013,84 @@ test("Inline SVG favicon in generated walkthrough website decodes and renders pi
     fs.rmSync(tmpSiteDir, { recursive: true, force: true });
   }
 });
+
+test("Visual PR V1 interactive viewer: full-diff expansion, cyclic/shared-descendant graph exploration, branch selection, and scoped handoff", async () => {
+  const tmpSiteDir = fs.mkdtempSync(path.join(os.tmpdir(), "vpr-ui-e2e-"));
+  let browser = null;
+  let serverInfo = null;
+  try {
+    const longPatch = [
+      "@@ -1,2 +1,280 @@",
+      ...Array.from({ length: 280 }, (_, i) => `+const row_${i} = ${i};`),
+    ].join("\n");
+    const v1Data = {
+      repo: "example/vpr-e2e",
+      branch: "feat",
+      diffRange: "main...feat",
+      title: "PR #1 · V1 E2E",
+      subtitle: "Intent-first Visual PR V1 test",
+      reviewMeta: {
+        intent: { objective: "Protect admin route", provenance: "author-stated", alignment: "aligned" },
+        coverage: { totalChanged: 5, collected: 5, examined: 4, visualized: 4, skipped: 1, unsupported: 0 },
+      },
+      layers: [
+        { id: "l0", name: "Entry", color: "#4285F4", accent: "#8AB4F8", bg: "rgba(66,133,244,0.08)" },
+        { id: "l1", name: "Core", color: "#FBBC04", accent: "#FDD663", bg: "rgba(251,188,4,0.08)" },
+        { id: "l2", name: "State", color: "#34A853", accent: "#81C995", bg: "rgba(52,168,83,0.08)" },
+      ],
+      nodes: [
+        { id: "A", label: "guard.py", sub: "Entry", path: "src/guard.py", layer: "l0", lines: 280, x: 260, y: 26, w: 240, h: 58, diff: { status: "modified", added: 280, deleted: 0, hunkCount: 1, fullPatchLines: 281, fullPatch: longPatch }, intent: { outcome: "Guard entry", chosenMethod: "Inline check", provenance: "author-stated" }, role: "Entry guard.", snippet: "+const row_0 = 0;" },
+        { id: "B", label: "svc_b.py", sub: "Service B", path: "src/svc_b.py", layer: "l1", lines: 40, x: 205, y: 150, w: 215, h: 58, role: "Service B.", snippet: "def b(): pass" },
+        { id: "C", label: "svc_c.py", sub: "Service C", path: "src/svc_c.py", layer: "l1", lines: 40, x: 495, y: 150, w: 215, h: 58, role: "Service C.", snippet: "def c(): pass" },
+        { id: "D", label: "store.py", sub: "Shared Store", path: "src/store.py", layer: "l2", lines: 50, x: 260, y: 274, w: 240, h: 58, role: "Shared store.", snippet: "class Store: pass" },
+        { id: "U", label: "other.py", sub: "Unrelated", path: "src/other.py", layer: "l2", lines: 20, x: 640, y: 274, w: 240, h: 58, role: "Unrelated.", snippet: "x = 1" },
+      ],
+      edges: [
+        { id: "A>B", from: "A", to: "B", label: "calls", detail: "A calls B" },
+        { id: "A>C", from: "A", to: "C", label: "calls", detail: "A calls C" },
+        { id: "B>D", from: "B", to: "D", label: "writes", detail: "B writes D" },
+        { id: "C>D", from: "C", to: "D", label: "writes", detail: "C writes D" },
+        { id: "D>A", from: "D", to: "A", label: "cycle", detail: "D signals A" },
+      ],
+      walkthrough: [
+        { step: 1, title: "Guard `guard.py`", focusNode: "A", activeNodes: ["A", "B", "C", "D"], activeEdges: ["A>B", "A>C"], cues: [{ at: 0, nodes: ["A"], focus: "A" }], summary: "Entry guard overview.", narration: "Entry guard overview." },
+      ],
+    };
+    const dataPath = path.join(tmpSiteDir, "data.js");
+    fs.writeFileSync(dataPath, `window.WALKTHROUGH_DATA = ${JSON.stringify(v1Data, null, 2)};\n`, "utf8");
+    execFileSync(
+      process.execPath,
+      [path.join(SKILL_SCRIPTS_DIR, "build_walkthrough.mjs"), "--data", dataPath, "--out-dir", tmpSiteDir, "--mode", "website"],
+      { stdio: "pipe" }
+    );
+
+    browser = await launchBrowser();
+    serverInfo = await startStaticServer(tmpSiteDir);
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    await page.goto(`${serverInfo.baseUrl}/index.html`, { waitUntil: "networkidle" });
+
+    // Full diff expansion (281 lines) without AI call
+    await page.click("#vprToggleFullDiffBtn");
+    await page.click("#vprAllDiffBtn");
+    const diffText = await page.textContent("#inspector pre.code-box");
+    assert.ok(diffText.includes("row_279"), "Full diff expansion must reveal all lines without loss");
+
+    // Cycle-safe branch selection deduplicates shared D and excludes unrelated U
+    await page.click("#vprSelectBranchBtn");
+    const scope = await page.evaluate(() => window.__VISUAL_PR_API__.getState().scope);
+    assert.deepEqual(scope.nodeIds, ["A", "B", "C", "D"]);
+    assert.ok(!scope.nodeIds.includes("U"));
+    assert.ok(scope.cycleEdges.includes("D>A"));
+
+    await page.click("#vprPrepAudioBtn");
+    const prompt = await page.textContent("#vprHandoffPrompt");
+    assert.ok(prompt.includes("src/guard.py") && !prompt.includes("src/other.py"));
+
+    await context.close();
+  } finally {
+    if (serverInfo) serverInfo.server.close();
+    if (browser) await browser.close();
+    fs.rmSync(tmpSiteDir, { recursive: true, force: true });
+  }
+});

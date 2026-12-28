@@ -1426,3 +1426,305 @@ test("Viewer template and all 3 rebuilt examples embed assets/logo.svg as a 1-li
     assert.equal(decodedSvg.replace(/'/g, '"'), logoSvg, `Inline SVG favicon in ${target} must match assets/logo.svg`);
   }
 });
+
+test("V1 schema validation enforces honest intent provenance, coverage truthfulness, and safe diff artifact paths", () => {
+  const badProv = makeSampleData(3);
+  badProv.nodes[0].intent = {
+    outcome: "Block unauthorized access",
+    chosenMethod: "Guard middleware",
+    provenance: "definitely-real-fact",
+  };
+  assert.throws(
+    () => validateWalkthroughData(badProv, "badProv.js"),
+    /intent\.provenance='definitely-real-fact' is invalid/
+  );
+
+  const badAlign = makeSampleData(3);
+  badAlign.reviewMeta = {
+    intent: { objective: "Fix auth", provenance: "author-stated", alignment: "mostly-ok" },
+  };
+  assert.throws(
+    () => validateWalkthroughData(badAlign, "badAlign.js"),
+    /intent\.alignment='mostly-ok' is invalid/
+  );
+
+  const dishonestCoverage = makeSampleData(3);
+  dishonestCoverage.reviewMeta = {
+    coverage: {
+      totalChanged: 10,
+      collected: 10,
+      examined: 3,
+      visualized: 3,
+      skipped: 5,
+      unsupported: 2,
+      fullyReviewed: true,
+    },
+  };
+  assert.throws(
+    () => validateWalkthroughData(dishonestCoverage, "dishonestCoverage.js"),
+    /cannot claim fullyReviewed=true/
+  );
+
+  const badArtifact = makeSampleData(3);
+  badArtifact.nodes[0].diff = { status: "modified", added: 2, deleted: 1, artifact: "../../etc/passwd" };
+  assert.throws(
+    () => validateWalkthroughData(badArtifact, "badArtifact.js"),
+    /unsafe diff\.artifact/
+  );
+
+  const validV1 = makeSampleData(3);
+  validV1.reviewMeta = {
+    intent: {
+      objective: "Enforce token verification on admin endpoints",
+      provenance: "author-stated",
+      alignment: "diverges",
+      alignmentNote: "Implemented inline check instead of shared policy guard.",
+    },
+    coverage: {
+      totalChanged: 6,
+      collected: 6,
+      examined: 3,
+      visualized: 3,
+      skipped: 2,
+      unsupported: 1,
+      fullyReviewed: false,
+    },
+    findings: [
+      { title: "Missing negative test", severity: "medium", verified: true, detail: "No test for expired JWT." },
+    ],
+  };
+  validV1.nodes[0].intent = {
+    outcome: "Reject unverified tokens",
+    chosenMethod: "Inline guard check",
+    tradeoffs: "Duplicates validation logic across routes",
+    provenance: "supported-inference",
+    alignment: "needs-verification",
+  };
+  validV1.nodes[0].diff = { status: "modified", added: 4, deleted: 1, artifact: "diffs/file_0-abc123.json" };
+  assert.doesNotThrow(() => validateWalkthroughData(validV1, "validV1.js"));
+});
+
+test("V1 deterministic analysis enrichment attaches full diffs, externalizes large diffs as JSON, merges coverage, and prunes unsupported edges", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vpr-enrich-"));
+  try {
+    const sample = makeSampleData(3);
+    // Add an unsupported edge with a fabricated quote and a supported edge backed by real evidence
+    sample.edges = [
+      {
+        id: "n0>n1",
+        from: "n0",
+        to: "n1",
+        label: "calls fn_1",
+        detail: "file_0.py calls fn_1 in file_1.py.",
+        evidence: { sourceFile: "src/file_0.py", quote: "from file_1 import fn_1", verified: true },
+      },
+      {
+        id: "n1>n2",
+        from: "n1",
+        to: "n2",
+        label: "phantom call",
+        detail: "Unsupported fabricated edge.",
+        evidence: { sourceFile: "src/file_1.py", quote: "does_not_exist_anywhere()", verified: true },
+      },
+    ];
+    sample.walkthrough[0].activeEdges = ["n0>n1", "n1>n2"];
+
+    const longPatch = [
+      "@@ -1,2 +1,200 @@",
+      ...Array.from({ length: 200 }, (_, i) => `+const line_${i} = ${i}; // long diff payload`),
+    ].join("\n");
+
+    const analysis = {
+      provenance: {
+        requestedRange: "main...feat",
+        comparisonMode: "three-dot",
+        baseSha: "a".repeat(40),
+        headSha: "b".repeat(40),
+        mergeBaseSha: "a".repeat(40),
+        includesWorkingTree: false,
+        dirtyWorkingTree: true,
+      },
+      coverage: {
+        totalChanged: 5,
+        collected: 5,
+        examined: 3,
+        skipped: 1,
+        unsupported: 1,
+      },
+      inventory: [
+        { path: "src/file_0.py", status: "modified", category: "source", disposition: "examined", added: 3, deleted: 1 },
+        { path: "src/file_1.py", status: "modified", category: "source", disposition: "examined", added: 200, deleted: 0 },
+        { path: "src/file_2.py", status: "modified", category: "source", disposition: "examined", added: 2, deleted: 0 },
+        { path: "package-lock.json", status: "modified", category: "lockfile", disposition: "skipped", added: 400, deleted: 10 },
+        { path: "assets/logo.png", status: "added", category: "binary", isBinary: true, disposition: "unsupported", reason: "Binary file" },
+      ],
+      candidates: [
+        { path: "src/file_0.py", symbols: [{ name: "fn_0()" }], snippetPreview: "from file_1 import fn_1" },
+        { path: "src/file_1.py", symbols: [{ name: "fn_1()" }], snippetPreview: "def fn_1(): return 1" },
+        { path: "src/file_2.py", symbols: [{ name: "fn_2()" }], snippetPreview: "def fn_2(): return 2" },
+      ],
+      fileDiffs: {
+        "src/file_0.py": {
+          status: "modified",
+          added: 3,
+          deleted: 1,
+          hunkCount: 1,
+          fullPatchLines: 5,
+          fullPatch: "@@ -1,2 +1,4 @@\n+from file_1 import fn_1\n def fn_0():\n+    return fn_1()\n",
+        },
+        "src/file_1.py": {
+          status: "modified",
+          added: 200,
+          deleted: 0,
+          hunkCount: 1,
+          fullPatchLines: 201,
+          fullPatch: longPatch,
+        },
+        "src/file_2.py": {
+          status: "modified",
+          added: 2,
+          deleted: 0,
+          hunkCount: 1,
+          fullPatchLines: 4,
+          fullPatch: "@@ -1,1 +1,3 @@\n def fn_2():\n+    return 2\n",
+        },
+      },
+    };
+
+    // Externalize diffs > 2048 bytes so file_1.py becomes a data-only JSON artifact while file_0.py stays inline
+    const { data: enriched, relationshipValidation } = buildModule.enrichDataFromAnalysis(sample, analysis, {
+      outDir: tmpDir,
+      largeDiffBytes: 2048,
+      pruneUnsupportedEdges: true,
+    });
+
+    assert.equal(relationshipValidation.verifiedEdges.length, 1);
+    assert.equal(relationshipValidation.unsupportedEdges.length, 1);
+    assert.equal(relationshipValidation.unsupportedEdges[0].edge.id, "n1>n2");
+    assert.deepEqual(
+      enriched.edges.map((e) => e.id),
+      ["n0>n1"],
+      "Unsupported edge must be pruned when pruneUnsupportedEdges=true"
+    );
+    assert.deepEqual(enriched.walkthrough[0].activeEdges, ["n0>n1"]);
+    assert.ok(enriched.nodes[0].diff.fullPatch.includes("from file_1 import fn_1"));
+    assert.ok(enriched.nodes[1].diff.artifact?.startsWith("diffs/"));
+    assert.equal(enriched.nodes[1].diff.fullPatch, undefined);
+    const artifactJson = JSON.parse(fs.readFileSync(path.join(tmpDir, enriched.nodes[1].diff.artifact), "utf8"));
+    assert.equal(artifactJson.schemaVersion, "visual-pr.diff-artifact.v1");
+    assert.ok(artifactJson.patch.includes("line_199"));
+    assert.equal(enriched.reviewMeta.coverage.totalChanged, 5);
+    assert.equal(enriched.reviewMeta.coverage.visualized, 3);
+    assert.equal(enriched.reviewMeta.coverage.skipped, 1);
+    assert.equal(enriched.reviewMeta.coverage.unsupported, 1);
+    assert.doesNotThrow(() => validateWalkthroughData(enriched, "enriched.js"));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("V1 website builds without Gemini key (even without --no-tts), supports scoped requests, provider-independent manifests, secret-safe media discovery, and OpenCode standalone install", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vpr-phase3-"));
+  try {
+    // 1. Website builds with ZERO Gemini key and WITHOUT passing --no-tts, and does NOT call Gemini even if GEMINI_API_KEY is set unless opted in
+    const siteOut = path.join(tmpDir, "no-key-site");
+    const sampleDataPath = path.join(tmpDir, "sample-data.js");
+    const sample = makeSampleData(4);
+    fs.writeFileSync(sampleDataPath, `window.WALKTHROUGH_DATA = ${JSON.stringify(sample, null, 2)};\n`, "utf8");
+
+    execFileSync(
+      process.execPath,
+      [
+        path.join(SKILL_SCRIPTS_DIR, "build_walkthrough.mjs"),
+        "--data",
+        sampleDataPath,
+        "--out-dir",
+        siteOut,
+        "--mode",
+        "website",
+      ],
+      { env: { ...process.env, GEMINI_API_KEY: "dummy-should-never-be-called" }, stdio: "pipe" }
+    );
+    assert.ok(fs.existsSync(path.join(siteOut, "index.html")));
+    assert.equal(fs.existsSync(path.join(siteOut, "audio")), false, "Default website build must not silently invoke Gemini TTS");
+
+    // 2. Scoped media request filtering strictly excludes unrelated nodes
+    const scopeReq = {
+      schemaVersion: "visual-pr.media-request.v1",
+      action: "audio-overview",
+      scope: { mode: "branch", rootNodeId: "n1", direction: "outgoing", nodeIds: ["n1", "n2"] },
+    };
+    const scoped = buildModule.filterDataByScopeRequest(sample, scopeReq);
+    assert.deepEqual(scoped.nodes.map((n) => n.id), ["n1", "n2"]);
+    assert.deepEqual(scoped.edges.map((e) => e.id), ["n1>n2"]);
+    assert.ok(!scoped.nodes.some((n) => n.id === "n0" || n.id === "n3"));
+    assert.doesNotThrow(() => validateWalkthroughData(scoped, "scoped.js"));
+
+    // 3. Provider-independent audio manifest normalization & silent manifest builder
+    const extManifest = renderModule.normalizeAudioManifest({
+      schemaVersion: "visual-pr.audio-manifest.v1",
+      provider: "cartesia-external",
+      voice: "calm-medium-low",
+      steps: [
+        {
+          step: 1,
+          title: "Step 1",
+          file: "audio/step-1.mp3",
+          durationSec: 10,
+          wordTimestamps: [
+            { word: "Starts", startSec: 0.1, endSec: 0.5 },
+            { word: "at", startSec: 0.6, endSec: 0.8 },
+            { word: "file", startSec: 4.0, endSec: 4.5 },
+            { word: "0.py", startSec: 4.6, endSec: 5.2 },
+          ],
+        },
+      ],
+    });
+    assert.equal(extManifest.provider, "cartesia-external");
+    assert.equal(extManifest.steps[0].file, "audio/step-1.mp3");
+    assert.equal(extManifest.steps[0].segments.length, 4);
+
+    const silentManifest = renderModule.buildSilentManifest(sample, 4.0);
+    assert.equal(silentManifest.silent, true);
+    assert.equal(silentManifest.steps[0].file, null);
+    assert.equal(silentManifest.steps[0].durationSec, 4.0);
+
+    // 4. Media tool discovery never exposes raw secret values
+    const secretSentinel = "SUPER_SECRET_NEVER_PRINT_987654";
+    const discovery = buildModule.discoverMediaTools({
+      probe: (cmd) => cmd === "piper" || cmd === "ffmpeg",
+      env: { CARTESIA_API_KEY: secretSentinel, ELEVENLABS_API_KEY: "" },
+      platform: "linux",
+      playwrightProbe: () => false,
+    });
+    const discoveryText = JSON.stringify(discovery);
+    assert.ok(!discoveryText.includes(secretSentinel), "discoverMediaTools must NEVER output API key values");
+    assert.equal(discovery.configuredProviderEnvPresent.CARTESIA_API_KEY, true);
+    assert.equal(discovery.configuredProviderEnvPresent.ELEVENLABS_API_KEY, false);
+    assert.equal(discovery.websiteRequiresApiKey, false);
+    assert.ok(discovery.localTtsTools.some((t) => t.name === "piper"));
+
+    // 5. OpenCode standalone skill installation (.opencode/skills/repo-walkthrough) works without parent files
+    const opencodeSkillDir = path.join(tmpDir, "my-project", ".opencode", "skills", "repo-walkthrough");
+    fs.mkdirSync(path.dirname(opencodeSkillDir), { recursive: true });
+    fs.cpSync(SKILL_DIR, opencodeSkillDir, { recursive: true });
+    const ocOut = path.join(tmpDir, "oc-out");
+    execFileSync(
+      process.execPath,
+      [
+        path.join(opencodeSkillDir, "scripts", "build_walkthrough.mjs"),
+        "--data",
+        sampleDataPath,
+        "--out-dir",
+        ocOut,
+        "--mode",
+        "website",
+      ],
+      { stdio: "pipe" }
+    );
+    assert.ok(fs.existsSync(path.join(ocOut, "index.html")));
+    assert.ok(fs.existsSync(path.join(ocOut, "data.js")));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
