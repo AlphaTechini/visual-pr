@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "visual-pr",
+  "displayName": "Visual PR",
+  "version": "1.1.0",
+  "description": "Intent-first Visual PR code review and interactive architecture walkthroughs for Git diffs, pull requests, and repositories — offline and provider-agnostic.",
+  "logo": "./assets/logo.svg",
+  "author": {
+    "name": "AlphaTechini",
+    "url": "https://github.com/AlphaTechini"
+  },
+  "homepage": "https://github.com/AlphaTechini/visual-pr",
+  "repository": "https://github.com/AlphaTechini/visual-pr",
+  "license": "Apache-2.0",
+  "keywords": [
+    "visual-pr",
+    "code-review",
+    "pull-request",
+    "git-diff",
+    "architecture",
+    "walkthrough"
+  ],
+  "suggestedPrompts": [
+    "Create an intent-first Visual PR walkthrough of the git diff between main and HEAD",
+    "Review this pull request with Visual PR and highlight implementation trade-offs and intent alignment",
+    "Generate an interactive architecture walkthrough website for this repository"
+  ]
+}

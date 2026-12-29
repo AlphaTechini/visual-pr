@@ -143,53 +143,57 @@ large diffs:
 python3 -m http.server 8765 --directory <out-dir>
 ```
 
-## Installing the Skill (OpenCode & Portable Agent Skills)
+## Installing the Skill & Plugins (`npx skills`, Claude Code, Codex, Antigravity, OpenCode)
 
-The directory `skills/repo-walkthrough/` is completely self-contained (it
-bundles `SKILL.md`, `assets/index.tmpl`, `references/data-schema.md`, and all
-`scripts/`). Copy or symlink `skills/repo-walkthrough` into your host's skill
-directory without needing any parent directories:
+### Universal One-Line Skill Install (`npx skills add`)
 
-### OpenCode
+Install `visual-pr` across **Claude Code**, **OpenAI Codex**, **Antigravity**,
+**OpenCode**, **Cursor**, and other [Agent Skills](https://agentskills.io)-compatible hosts:
 
-Per OpenCode's official skill discovery conventions (`opencode.ai/docs/skills/`),
-install into either the OpenCode-native or compatible Agent Skills directories:
+```bash
+npx skills add AlphaTechini/visual-pr
+```
 
-- **Project-local (OpenCode native)**:
+### Multi-Host Plugin Installs (`plugins/visual-pr/`)
+
+- **Claude Code Plugin**:
   ```bash
-  mkdir -p .opencode/skills
-  cp -R agents/repo-walkthrough/skills/repo-walkthrough .opencode/skills/repo-walkthrough
+  claude plugin marketplace add AlphaTechini/visual-pr --sparse .claude-plugin plugins/visual-pr
+  claude plugin install visual-pr@visual-pr-marketplace
   ```
-- **Global (OpenCode native)**:
+- **OpenAI Codex Plugin**:
   ```bash
-  mkdir -p ~/.config/opencode/skills
-  cp -R agents/repo-walkthrough/skills/repo-walkthrough ~/.config/opencode/skills/repo-walkthrough
+  codex plugin marketplace add AlphaTechini/visual-pr --sparse .agents/plugins --sparse plugins/visual-pr
   ```
-- **Cross-agent compatible locations also read by OpenCode**:
-  `.agents/skills/repo-walkthrough`, `~/.agents/skills/repo-walkthrough`,
-  `.claude/skills/repo-walkthrough`, or `~/.claude/skills/repo-walkthrough`.
-- **Permissions note**: OpenCode supports `allow`, `deny`, and `ask` skill
-  permission rules in `opencode.json`. Ensure `repo-walkthrough` is permitted
-  if your workspace restricts skills.
+- **OpenCode V2 Server Plugin** (or HTTP skill catalog via `https://raw.githubusercontent.com/AlphaTechini/visual-pr/main/skills/`):
+  ```bash
+  opencode plugin add 'github:AlphaTechini/visual-pr#main::path:plugins/visual-pr'
+  ```
+- **Antigravity Plugin**: Install `plugins/visual-pr` (or `agents/repo-walkthrough`) into `~/.gemini/config/plugins/` or `.agents/plugins/`, or run `agy plugin install .` inside `plugins/visual-pr`.
 
-### Antigravity, Claude Code, Cursor, Codex, and Other Hosts
+### Manual Folder Copy (Zero CLI Required)
 
-- **Antigravity**: Install from the Plugin Marketplace (`Customizations >
-  Plugins` or `/plugin`), run `agy plugin install .` inside
-  `agents/repo-walkthrough`, or copy/symlink `skills/repo-walkthrough` to
-  `~/.gemini/config/skills/repo-walkthrough` or
-  `.agents/skills/repo-walkthrough`.
-- **Claude Code**: Copy or symlink `skills/repo-walkthrough` to
-  `~/.claude/skills/repo-walkthrough` or `.claude/skills/repo-walkthrough`.
-- **Cursor, Codex, and other [Agent Skills](https://agentskills.io) agents**:
-  Copy or symlink `skills/repo-walkthrough` into `.agents/skills/repo-walkthrough`
-  or `.cursor/skills/repo-walkthrough`.
+The directory `skills/repo-walkthrough/` (and root `skills/visual-pr/`) is
+completely self-contained (it bundles `SKILL.md`, `assets/index.tmpl`,
+`references/data-schema.md`, and all `scripts/`). Copy or symlink it into your
+host's skill directory without needing any parent directories:
 
-*Host verification honesty*: Standalone execution from isolated `.opencode/skills/repo-walkthrough`
-and `.agents/skills/repo-walkthrough` copies is verified by automated tests in
-`tests/test_pipeline.mjs`. Live interactive UI loading inside third-party host
-binaries (OpenCode, Claude Code, Cursor, Codex) was not run in this sandbox;
-paths follow each host's published documentation.
+- **OpenCode (project / global)**:
+  `.opencode/skills/visual-pr`, `~/.config/opencode/skills/visual-pr`, or
+  compatible `.agents/skills/visual-pr` / `.claude/skills/visual-pr` (ensure
+  `visual-pr` is permitted if your `opencode.json` restricts skill permissions).
+- **Antigravity**: `~/.gemini/config/skills/repo-walkthrough` (or `visual-pr`)
+  or `.agents/skills/visual-pr`.
+- **Claude Code**: `~/.claude/skills/visual-pr` or `.claude/skills/visual-pr`.
+- **Cursor, Codex, and other Agent Skills hosts**:
+  `.agents/skills/visual-pr` or `.cursor/skills/visual-pr`.
+
+*Host verification honesty*: Packaged sync, manifest schemas, isolated standalone
+execution from `.opencode/skills/` and `.agents/skills/`, and OpenCode plugin
+registration helpers are verified by automated tests in `tests/test_pipeline.mjs`
+and `tests/test_packaging.mjs`. Live interactive installation inside third-party
+host binaries (Claude Code, Codex, OpenCode, Cursor) was not executed in this
+sandbox; manifests and paths follow each host's published documentation.
 
 ## Data Privacy, Secrets & Provider Choice
 

@@ -1,0 +1,38 @@
+{
+  "name": "visual-pr",
+  "version": "1.1.0",
+  "description": "Intent-first Visual PR code review and interactive architecture walkthroughs for Git diffs, pull requests, and repositories — offline and provider-agnostic.",
+  "author": {
+    "name": "AlphaTechini",
+    "url": "https://github.com/AlphaTechini"
+  },
+  "homepage": "https://github.com/AlphaTechini/visual-pr",
+  "repository": "https://github.com/AlphaTechini/visual-pr",
+  "license": "Apache-2.0",
+  "keywords": [
+    "visual-pr",
+    "code-review",
+    "pull-request",
+    "git-diff",
+    "architecture",
+    "walkthrough"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Visual PR",
+    "shortDescription": "Intent-first interactive code review and PR architecture walkthroughs.",
+    "longDescription": "Turn any Git diff, pull request, or repository into an offline, interactive Visual PR review website explaining what changed, why it changed, why the chosen method was used, trade-offs, and alignment with engineering intent.",
+    "developerName": "AlphaTechini",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/AlphaTechini/visual-pr",
+    "defaultPrompt": [
+      "Create an intent-first Visual PR walkthrough of main...HEAD",
+      "Review this pull request with Visual PR and highlight trade-offs and intent alignment"
+    ],
+    "logo": "./assets/logo.svg"
+  }
+}

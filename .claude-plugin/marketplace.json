@@ -1,0 +1,24 @@
+{
+  "name": "visual-pr-marketplace",
+  "description": "Intent-first Visual PR code review and interactive architecture walkthrough plugin.",
+  "owner": {
+    "name": "AlphaTechini",
+    "url": "https://github.com/AlphaTechini"
+  },
+  "plugins": [
+    {
+      "name": "visual-pr",
+      "source": "./plugins/visual-pr",
+      "description": "Turn any Git diff, pull request, or repository into an offline, intent-first Visual PR review website with full-diff expansion, impact ranking, and optional provider-agnostic media handoff.",
+      "category": "code-review",
+      "tags": [
+        "visual-pr",
+        "code-review",
+        "pull-request",
+        "git-diff",
+        "architecture",
+        "walkthrough"
+      ]
+    }
+  ]
+}

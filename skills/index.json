@@ -1,0 +1,19 @@
+{
+  "skills": [
+    {
+      "name": "visual-pr",
+      "version": "1.1.0",
+      "files": [
+        "SKILL.md",
+        "assets/index.tmpl",
+        "assets/logo.svg",
+        "references/data-schema.md",
+        "scripts/build_walkthrough.mjs",
+        "scripts/fetch_repo.py",
+        "scripts/generate_live_audio.mjs",
+        "scripts/render_video.mjs",
+        "scripts/render_video.sh"
+      ]
+    }
+  ]
+}

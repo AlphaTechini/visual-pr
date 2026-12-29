@@ -1,0 +1,37 @@
+{
+  "name": "opencode-visual-pr",
+  "version": "1.1.0",
+  "description": "OpenCode plugin bundling the Visual PR intent-first code review and architecture walkthrough skill.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AlphaTechini/visual-pr.git",
+    "directory": "plugins/visual-pr"
+  },
+  "homepage": "https://github.com/AlphaTechini/visual-pr",
+  "exports": {
+    ".": "./index.mjs",
+    "./server": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "lib.mjs",
+    "skills",
+    "assets",
+    "plugin.json",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@opencode/plugin": "*"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "agent-skill",
+    "visual-pr",
+    "code-review"
+  ]
+}

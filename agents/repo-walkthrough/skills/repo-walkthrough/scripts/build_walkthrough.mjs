@@ -62,6 +62,8 @@ Options:
 function isPluginOrRepoRoot(dir) {
   return (
     fs.existsSync(path.join(dir, "plugin.json")) ||
+    fs.existsSync(path.join(dir, ".claude-plugin", "plugin.json")) ||
+    fs.existsSync(path.join(dir, ".codex-plugin", "plugin.json")) ||
     fs.existsSync(path.join(dir, "web", "index.html")) ||
     fs.existsSync(path.join(dir, "web", "index.tmpl")) ||
     fs.existsSync(path.join(dir, "web", "data-adk.js"))
@@ -82,6 +84,7 @@ function resolveRepoRoot(scriptDir = import.meta.dirname) {
 
 function resolveTemplatePath(repoRoot, scriptDir = import.meta.dirname) {
   const candidates = [
+    path.join(repoRoot, "skills", "visual-pr", "assets", "index.tmpl"),
     path.join(repoRoot, "skills", "repo-walkthrough", "assets", "index.tmpl"),
     path.join(repoRoot, "assets", "index.tmpl"),
     path.join(repoRoot, "web", "index.html"),
@@ -110,6 +113,8 @@ function resolveDataFile(opts, _repoRoot, _cwd = process.cwd()) {
 function resolveSiblingScript(repoRoot, scriptName, scriptDir = import.meta.dirname) {
   const localCandidate = path.join(scriptDir, scriptName);
   if (fs.existsSync(localCandidate)) return localCandidate;
+  const visualPrCandidate = path.join(repoRoot, "skills", "visual-pr", "scripts", scriptName);
+  if (fs.existsSync(visualPrCandidate)) return visualPrCandidate;
   const skillCandidate = path.join(
     repoRoot,
     "skills",
