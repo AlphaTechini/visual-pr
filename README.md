@@ -30,14 +30,14 @@ Works across **Claude Code**, **OpenAI Codex**, **Antigravity**, **OpenCode**, *
 npx skills add AlphaTechini/visual-pr
 ```
 
-*(Discovers [`skills/visual-pr/SKILL.md`](./skills/visual-pr/SKILL.md) automatically and ignores unrelated upstream demo folders.)*
+*(Discovers [`skills/visual-pr/SKILL.md`](./skills/visual-pr/SKILL.md) automatically; shallow clone is ~3.3 MB.)*
 
 ### 2. Claude Code Plugin
 
-Register this repo's plugin marketplace (using `--sparse` to fetch only the ~450 KB plugin bundle) and install `visual-pr`:
+Register this repo's plugin marketplace and install `visual-pr`:
 
 ```bash
-claude plugin marketplace add AlphaTechini/visual-pr --sparse .claude-plugin plugins/visual-pr
+claude plugin marketplace add AlphaTechini/visual-pr
 claude plugin install visual-pr@visual-pr-marketplace
 ```
 
@@ -45,10 +45,10 @@ Invoke in Claude Code via `/visual-pr:visual-pr` or naturally ask Claude to crea
 
 ### 3. OpenAI Codex Plugin
 
-Add the repo marketplace (sparse checkout of `.agents/plugins` and `plugins/visual-pr`):
+Add the repo marketplace:
 
 ```bash
-codex plugin marketplace add AlphaTechini/visual-pr --sparse .agents/plugins --sparse plugins/visual-pr
+codex plugin marketplace add AlphaTechini/visual-pr
 ```
 
 Then enable `visual-pr@visual-pr-marketplace` in the Codex / ChatGPT Plugins Directory or in `.codex/config.toml`:
@@ -63,9 +63,8 @@ enabled = true
 - **As a skill (fastest)**: `npx skills add AlphaTechini/visual-pr` (installs into `.agents/skills/visual-pr`)
 - **As a native plugin (`plugins/visual-pr/plugin.json`)**:
   ```bash
-  git clone --filter=blob:none --sparse https://github.com/AlphaTechini/visual-pr.git /tmp/visual-pr-src
-  cd /tmp/visual-pr-src && git sparse-checkout set plugins/visual-pr
-  cp -R plugins/visual-pr ~/.gemini/config/plugins/visual-pr
+  git clone --depth 1 https://github.com/AlphaTechini/visual-pr.git /tmp/visual-pr-src
+  cp -R /tmp/visual-pr-src/plugins/visual-pr ~/.gemini/config/plugins/visual-pr
   ```
 
 ### 5. OpenCode Plugin or Skill
@@ -100,7 +99,7 @@ enabled = true
 
 ## Upstream Fork Notice
 
-This repository is a fork of [GoogleCloudPlatform/devrel-demos](https://github.com/GoogleCloudPlatform/devrel-demos) (commit `aafbc7b902f48a1462d6c4e4ebf12de98a81ccd7`). Unrelated upstream Google Cloud demo directories (`ai-ml/`, `app-dev/`, `codelabs/`, `containers/`, `data-analytics/`, `devops/`, `frameworks/`, `infrastructure/`, `languages/`, `other/`, `security/`) are preserved intact outside Visual PR's scope.
+This repository is a fork of [GoogleCloudPlatform/devrel-demos](https://github.com/GoogleCloudPlatform/devrel-demos) (commit `aafbc7b902f48a1462d6c4e4ebf12de98a81ccd7`), retaining the `agents/repo-walkthrough/` visualization engine and Apache 2.0 attribution while pruning unrelated upstream demo directories from `main` so skill and plugin installs stay fast (~3.3 MB shallow clone).
 
 ## License
 
